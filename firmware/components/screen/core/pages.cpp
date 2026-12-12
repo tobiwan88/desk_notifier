@@ -9,6 +9,7 @@
 #include "screen/core/shop.hpp"
 #include "screen/core/squirrel.hpp"
 #include "screen/core/view.hpp"
+#include "screen/core/visit_view.hpp"
 
 namespace screen {
 
@@ -79,9 +80,10 @@ void render_clock(const Canvas& cv, const Inputs& in) noexcept {
 }
 
 void render_page(const Canvas& cv, Page p, const Inputs& in) noexcept {
-    if (in.mascot != Mascot::Squirrel && in.react.active) p = Page::Air;
-    else if (in.mascot != Mascot::Squirrel) {
-        if (p == Page::Day) render_mascot_day(cv, in);
+    if (in.mascot != Mascot::Squirrel) {
+        // a visit plays in the mascot's own scene; the air alarm comes first (the home page shows it)
+        if (in.react.active && !in.alert) render_mascot_visit(cv, in);
+        else if (p == Page::Day) render_mascot_day(cv, in);
         else render_mascot_home(cv, in);
         return;
     }

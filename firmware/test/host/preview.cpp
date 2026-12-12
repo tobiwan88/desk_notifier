@@ -384,5 +384,72 @@ int main(int argc, char** argv) {
             }
         }
     }
+    // the new mascots' visits (`visit`): one clip per mascot and action, k across the whole clip, plus a few
+    // variants (too full, unboxing, welcome back, a new level, a nap at noon)
+    bool want_visit = false;
+    for (int a = 2; a < argc; ++a) want_visit |= std::strcmp(argv[a], "visit") == 0;
+    if (want_visit) {
+        auto clip = [&](const std::string& name, const screen::Inputs& base, int frames) {
+            std::FILE* f = std::fopen((std::string(argv[1]) + "/" + name + ".rgb").c_str(), "wb");
+            if (!f) return;
+            screen::Inputs in = base;
+            for (int i = 0; i < frames; ++i) {
+                std::fill(fb.begin(), fb.end(), gfx::Rgb565be{0});
+                in.t_ms = 100000u + static_cast<std::uint32_t>(i) * 100u;
+                in.second = i / 10;
+                in.millis = (i % 10) * 100;
+                in.react.k = static_cast<float>(i) / static_cast<float>(frames);
+                screen::render_page({fb}, screen::Page::Clock, in);
+                write_frame(f, fb);
+            }
+            std::fclose(f);
+        };
+        for (int mi = 1; mi < screen::kMascotCount; ++mi) {
+            const auto who = static_cast<screen::Mascot>(mi);
+            const std::string nm = std::string("visit_") + screen::mascot_name(who);
+            screen::Inputs base = base_inputs();
+            at(base, 2026, 10, 14, 11, 20);
+            base.mascot = who;
+            base.profile = screen::default_profile(who);
+            base.schedule.birthday = 0;
+            for (int ai = 0; ai < screen::kActionCount; ++ai) {
+                const auto act = static_cast<screen::Action>(ai);
+                screen::Inputs in = base;
+                react(in, act, 2, act == screen::Action::Gift ? 3 : act == screen::Action::Feed ? 1 : 0);
+                in.react.r.gain = 3;
+                in.react.r.coins = 1;
+                if (act == screen::Action::Gift) in.react.r.new_gift = true;
+                if (act == screen::Action::GoodNight) { at(in, 2026, 10, 14, 22, 10); in.weather = {8.0f, false, 0, weather::Sky::Clear, 12, 4, 0}; }
+                clip(nm + "_" + screen::action_name(act), in, 120);
+            }
+            screen::Inputs in = base;
+            react(in, screen::Action::Feed, 2, 0);
+            in.react.r.too_full = true;
+            clip(nm + "_feed_full", in, 120);
+            in = base;
+            wear(in, "cowboy", 2026, 10, 14, 11);
+            react(in, screen::Action::Gift, 4);
+            in.react.r.unbox = true;
+            in.react.r.item = screen::shop_find("cowboy");
+            clip(nm + "_unbox", in, 120);
+            in = base;
+            react(in, screen::Action::Coffee, 1);
+            in.react.r.welcome_back = true;
+            in.react.r.gain = 8;
+            clip(nm + "_welcome", in, 120);
+            in = base;
+            react(in, screen::Action::Party, 3);
+            in.react.r.level_up = true;
+            in.react.r.gain = 3;
+            in.react.r.coins = 5;
+            clip(nm + "_level_up", in, 120);
+            if (who == screen::Mascot::Bunny) {
+                in = base;
+                react(in, screen::Action::GoodNight, 2);
+                at(in, 2026, 10, 14, 12, 30);
+                clip(nm + "_goodnight_noon", in, 120);
+            }
+        }
+    }
     return 0;
 }
