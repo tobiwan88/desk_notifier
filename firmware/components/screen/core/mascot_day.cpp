@@ -118,20 +118,6 @@ void table(const Canvas& cv, int dark) {
     draw::vgradient(cv, top, top, static_cast<int>(kTable), static_cast<int>(kTable) + 6);
 }
 
-// Outside: the real sky, a hill, snow on it on snowy days.
-void outdoor(const Canvas& cv, const Inputs& in, std::uint32_t t) {
-    sky_back(cv, in, t, 196, 50, 0.5f);
-    const bool snowy = in.weather_ok && sky_now(in) == weather::Sky::Snow;
-    std::uint32_t hill = snowy ? 0xE4ECF4 : 0x8CC07A, back = snowy ? 0xC9D8E8 : 0x6FAF68;
-    if (in.weather_ok) {
-        const int gl = sky::gloom(sky_now(in));
-        hill = draw::lerp_rgb(hill, 0x4A5A55, gl); back = draw::lerp_rgb(back, 0x4A5A55, gl);
-    }
-    if (!is_day(in)) { hill = draw::lerp_rgb(hill, 0x16302A, 130); back = draw::lerp_rgb(back, 0x16302A, 150); }
-    draw::circle(cv, 30, 300, 140, hex(back));
-    draw::circle(cv, 150, 330, 160, hex(hill));
-}
-
 void sofa(const Canvas& cv, std::uint32_t c, int dark) {
     const std::uint32_t back = draw::lerp_rgb(c, 0x000000, 40 + dark / 4), seat = draw::lerp_rgb(c, 0x000000, dark / 4);
     line(cv, 30, 120, 210, 120, 22, back);
@@ -209,11 +195,6 @@ void headset(const Canvas& cv, float hx, float hy, float r, bool mic, std::uint3
         line(cv, hx - r, hy + 6, hx - r * 0.5f, hy + r * 0.7f, 1.4f, 0x2A2A30);
         draw::circle(cv, hx - r * 0.45f, hy + r * 0.72f, 2.6f, hex(0x2A2A30));
     }
-}
-
-void dog_bone(const Canvas& cv, float x, float y) {
-    line(cv, x - 6, y, x + 6, y, 2.2f, 0xF3E3C0);
-    for (const float dx : {-7.0f, 7.0f}) for (const float dy : {-2.5f, 2.5f}) draw::circle(cv, x + dx, y + dy, 2.6f, hex(0xF3E3C0));
 }
 
 void flowers(const Canvas& cv, float x0, float y, int n, std::uint32_t t) {
@@ -329,6 +310,20 @@ void caption(const Canvas& cv, const char* const* lines, int n, std::uint32_t t)
 
 }  // namespace
 
+// Outside: the real sky, a hill, snow on it on snowy days.
+void mascot_outdoor(const Canvas& cv, const Inputs& in, std::uint32_t t) noexcept {
+    sky_back(cv, in, t, 196, 50, 0.5f);
+    const bool snowy = in.weather_ok && sky_now(in) == weather::Sky::Snow;
+    std::uint32_t hill = snowy ? 0xE4ECF4 : 0x8CC07A, back = snowy ? 0xC9D8E8 : 0x6FAF68;
+    if (in.weather_ok) {
+        const int gl = sky::gloom(sky_now(in));
+        hill = draw::lerp_rgb(hill, 0x4A5A55, gl); back = draw::lerp_rgb(back, 0x4A5A55, gl);
+    }
+    if (!is_day(in)) { hill = draw::lerp_rgb(hill, 0x16302A, 130); back = draw::lerp_rgb(back, 0x16302A, 150); }
+    draw::circle(cv, 30, 300, 140, hex(back));
+    draw::circle(cv, 150, 330, 160, hex(hill));
+}
+
 void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
     const std::uint32_t t = in.t_ms;
     const bool day_off = in.time_valid && (in.weekday == 0 || in.weekday == 6 || cal::public_holiday(in.year, in.month, in.day));
@@ -428,7 +423,7 @@ void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
         case Act::Garden:
         case Act::Birds:
         case Act::Church: {
-            outdoor(cv, in, t);
+            mascot_outdoor(cv, in, t);
             cx = 96; cy = 114; s = 0.72f;
             l.face = Face::Happy;
             const bool snowy = in.weather_ok && sky_now(in) == weather::Sky::Snow;
@@ -489,7 +484,7 @@ void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
             break;
         }
         case Act::LunchBreak: {
-            outdoor(cv, in, t);
+            mascot_outdoor(cv, in, t);
             const Pt bucket[4] = {{90, 210}, {150, 210}, {144, 168}, {96, 168}};
             draw::polygon(cv, bucket, 4, hex(0x5E8C9A));
             line(cv, 94, 168, 146, 168, 3, 0x4A7482);
@@ -507,7 +502,7 @@ void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
             break;
         }
         case Act::BikeRide: {
-            outdoor(cv, in, t);
+            mascot_outdoor(cv, in, t);
             for (int i = 0; i < 3; ++i) line(cv, 6, 150 + static_cast<float>(i) * 14, 28 - static_cast<float>(i) * 4, 150 + static_cast<float>(i) * 14, 1.4f, 0xFFFFFF, 180);
             bike(cv, t);
             cx = 110; cy = 102; s = 0.6f;
@@ -522,7 +517,7 @@ void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
             break;
         }
         case Act::DogWalk: {
-            outdoor(cv, in, t);
+            mascot_outdoor(cv, in, t);
             draw::ellipse(cv, 130, 214, 140, 14, hex(0xE2D2B0));
             cx = 92; cy = 120; s = 0.66f;
             l.face = Face::Happy;
@@ -684,7 +679,7 @@ void render_mascot_day(const Canvas& cv, const Inputs& in) noexcept {
                 mug(cv, 154, 160, 0xD9534F, t);
                 if (who == Mascot::Cat) {
                     draw_dog(cv, 204, 182, 1.0f, -1, DogPose::Sit, t);
-                    dog_bone(cv, 184, 150 + wave(t, 800) * 2);
+                    props::dog_bone(cv, 184, 150 + wave(t, 800) * 2);
                 }
             }
             if (act == Act::Lunch || act == Act::Dinner || act == Act::Supper || act == Act::Roast) {
