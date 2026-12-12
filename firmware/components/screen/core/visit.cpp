@@ -33,17 +33,17 @@ std::optional<Visit> parse_visit(std::string_view command) noexcept {
 }
 
 std::string visit_json(const Bond& b, const char* name, bool time_valid, const Look& look,
-                       const int* offer, int count, const char* result, const Reaction& r) {
+                       const int* offer, int count, const char* result, const Reaction& r, bool later) {
     static_assert(kShopItemCount <= 32);
     unsigned wearing = 0;
     for (int i : {look.hat, look.face, look.body, look.place, look.buddy, look.window, look.wall, look.desk})
         if (i >= 0 && i < kShopItemCount) wearing |= 1u << i;
-    char buf[384];
+    char buf[400];
     std::snprintf(buf, sizeof buf,
         R"({"name":"%.11s","time":%d,"level":%d,"score":%d,"streak":%d,"best":%d,"visits":%d,"done":%u,"gifts":%u,)"
-        R"("coins":%d,"owned":%u,"wear":%u,"result":"%s","gain":%d,"earned":%d,"full":%d,"back":%d,"up":%d,"new":%d,"offer":[)",
+        R"("coins":%d,"owned":%u,"wear":%u,"result":"%s","gain":%d,"earned":%d,"full":%d,"back":%d,"up":%d,"new":%d,"later":%d,"offer":[)",
         name, time_valid, level(b), b.score, b.streak, b.best_streak, b.total, b.done, b.gifts, b.coins,
-        static_cast<unsigned>(b.owned_lo), wearing, result, r.gain, r.coins, r.too_full, r.welcome_back, r.level_up, r.new_gift);
+        static_cast<unsigned>(b.owned_lo), wearing, result, r.gain, r.coins, r.too_full, r.welcome_back, r.level_up, r.new_gift, later);
     std::string out(buf);
     for (int i = 0; i < count; ++i) {
         const auto& it = shop_item(offer[i]);
@@ -51,5 +51,23 @@ std::string visit_json(const Bond& b, const char* name, bool time_valid, const L
         out += buf;
     }
     return out + "]}";
+}
+
+bool same_visit(const Reaction& shown, const Reaction& again) noexcept {
+    if (shown.unbox || again.unbox || shown.action != again.action) return false;
+    const bool has_item = again.action == Action::Feed || again.action == Action::Gift;
+    return !has_item || shown.item == again.item;
+}
+
+Reaction merge_reaction(const Reaction& shown, const Reaction& again) noexcept {
+    Reaction r = again;
+    r.gain = shown.gain + again.gain;
+    r.coins = shown.coins + again.coins;
+    r.first_today = shown.first_today || again.first_today;
+    r.too_full = shown.too_full || again.too_full;
+    r.welcome_back = shown.welcome_back;  // already greeted
+    r.level_up = shown.level_up || again.level_up;
+    r.new_gift = shown.new_gift || again.new_gift;
+    return r;
 }
 }  // namespace screen
