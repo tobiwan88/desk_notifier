@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "screen/core/bond.hpp"
+#include "screen/core/mascot.hpp"
 #include "screen/core/font.hpp"
 #include "screen/core/memory.hpp"
 #include "screen/core/fun.hpp"
@@ -42,6 +43,8 @@ inline constexpr int kUmbrellaPct = 40;  // a rainy day code only counts from th
 [[nodiscard]] Outfit outfit_for(bool weather_ok, const weather::Forecast& w) noexcept;
 
 struct AirData {
+    Mascot mascot = Mascot::Squirrel;
+    Coat coat = Coat::Calico;
     bool sensor_ok = false;
     sensor::Reading reading{};
     sensor::Quality quality{};

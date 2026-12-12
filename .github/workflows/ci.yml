@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Host checks only: no ESP-IDF and no KiCad needed.
+# The firmware build and the hardware gate (scripts/hw-check.sh) run locally via scripts/check.sh.
+jobs:
+  cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: core/ has no ESP-IDF includes
+        run: |
+          set -eu
+          ls -d firmware/components/*/core > /dev/null   # fail if the glob matches nothing
+          if grep -rEn '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](esp_|freertos/)' firmware/components/*/core; then
+            echo "FAIL: ESP-IDF include under core/" >&2
+            exit 1
+          fi
+
+      - name: Install C++23 compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 cmake
+          echo "CXX=g++-14" >> "$GITHUB_ENV"
+          echo "CC=gcc-14" >> "$GITHUB_ENV"
+
+      - name: Host tests (ASan, UBSan, -Werror)
+        run: |
+          cmake -S firmware/test/host -B build/host -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build/host -j --target host_tests
+          ./build/host/host_tests
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Python tests
+        run: uv run pytest -q

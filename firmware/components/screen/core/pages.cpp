@@ -79,7 +79,8 @@ void render_clock(const Canvas& cv, const Inputs& in) noexcept {
 }
 
 void render_page(const Canvas& cv, Page p, const Inputs& in) noexcept {
-    if (in.mascot != Mascot::Squirrel) {  // the new mascots: the home page (clock + air) and their day
+    if (in.mascot != Mascot::Squirrel && in.react.active) p = Page::Air;
+    else if (in.mascot != Mascot::Squirrel) {
         if (p == Page::Day) render_mascot_day(cv, in);
         else render_mascot_home(cv, in);
         return;
@@ -89,6 +90,8 @@ void render_page(const Canvas& cv, Page p, const Inputs& in) noexcept {
         case Page::Day: render_day(cv, in); return;
         case Page::Air: {
             AirData a;
+            a.mascot = in.mascot;
+            if (in.time_valid) a.coat = cat_coat(cal::day_number(in.year, in.month, in.day));
             a.sensor_ok = in.sensor_ok; a.reading = in.reading; a.quality = in.quality; a.alert = in.alert; a.t_ms = in.t_ms;
             a.weather_ok = in.weather_ok; a.weather = in.weather;
             a.quirks = fun::quirks(in.t_ms, in.seed);

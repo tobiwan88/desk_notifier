@@ -30,6 +30,7 @@
 #include "screen/core/fun.hpp"
 #include "screen/core/memory.hpp"
 #include "screen/core/pair_view.hpp"
+#include "screen/core/visit.hpp"
 #include "sensor/idf/bme688.hpp"
 #include "settings/idf/settings.hpp"
 #include "weather/idf/client.hpp"
@@ -495,6 +496,40 @@ void set_pet_name(std::string_view name) noexcept {
     settings::set("sqname", up);
 }
 Page page() noexcept { return static_cast<Page>(g_page.load()); }
+
+const char* pet_species() noexcept { return mascot_name(kMascot); }
+
+std::string visit(std::string_view command) {
+    const auto v = parse_visit(command);
+    if (!v) return {};
+    const char* result = "ok";
+    Reaction reaction{};
+    switch (v->kind) {
+        case Visit::Kind::Read: break;
+        case Visit::Kind::Name: set_pet_name(v->name); break;
+        case Visit::Kind::Act: {
+            auto r = pet(v->action, v->item);
+            if (!r) result = "clock";
+            else reaction = r->reaction;
+            break;
+        }
+        case Visit::Kind::Buy: {
+            const auto purchase = shop_buy(v->item);
+            if (!purchase) { result = "clock"; break; }
+            switch (purchase->error) {
+                case BuyError::None: result = "bought"; break;
+                case BuyError::Closed: result = "closed"; break;
+                case BuyError::NotToday: result = "not_today"; break;
+                case BuyError::Owned: result = "owned"; break;
+                case BuyError::Coins: result = "coins"; break;
+            }
+            break;
+        }
+    }
+    const auto p = pet_status();
+    const auto shop = shop_status();
+    return visit_json(p.bond, p.name, p.time_valid, shop.look, shop.offer, shop.offer_count, result, reaction);
+}
 
 Stats stats() noexcept {
     taskENTER_CRITICAL(&g_mux);

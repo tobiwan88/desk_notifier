@@ -63,7 +63,7 @@ Please read these before building one.
   v4d fixes this and is not printed yet: the display now comes from the seller's dimension drawing, the board is placed from the display's header (2.5 mm higher, 3.2 mm further forward, case 3.2 mm shorter), the pocket is 0.5 mm wider and two stilts support the board. There is still no 3D model of the display. A caliper check of the bare board is open. Older shells in `hardware/mechanics/` were never printed.
 - **Display orientation is unconfirmed.** The image is mirrored on X by default (`DESK_LCD_MIRROR_X`); flip it in menuconfig if your panel shows it backwards. The pin order of the display module on the board's socket is also still to be checked against a real module.
 - **The air score is not BSEC.** It is a simple estimate from humidity and gas resistance and needs a few minutes of warm-up. The sensor reads a little warm next to the board, so indoor temperature is slightly high.
-- **No firmware security by default.** The HTTP API, the pet page and OTA are open unless you set a token (`auth token`), the connection is plain HTTP, and the device is meant for a trusted home network. Do not expose it to the internet.
+- **No firmware security by default.** The HTTP API and OTA default to open access. Even with `auth token`, pet visits and the shop stay open to the local network. HTTP is unencrypted and intended for trusted home networks. Do not expose it to the internet.
 - **Weather and time need the internet** (Open-Meteo, SNTP). Without it the clock stays unset and the weather items disappear. The place defaults to Munich (change it with `POST /api/weather` or `weather at <lat> <lon>`), holidays are Bavarian, and the texts are English.
 - **Pictures are stored but not shown** yet, there is one display, and the project is tuned to a single 240x240 round panel at 10 frames per second on a chip without an FPU.
 - **The hardware generators overwrite KiCad edits.** Change `hardware/gen/*.py`, not the KiCad files, then re-run the pipeline. The router needs tools that `hardware/tools/setup_tools.sh` downloads, and its result differs between runs.
@@ -71,7 +71,7 @@ Please read these before building one.
 
 ## What works today
 - Rotating pages with fades, 10 frames per second. See [docs/pages.md](docs/pages.md).
-- Five mascots, one per board (`idf.py menuconfig` → Desk notifier → Mascot): the squirrel, or a bunny, a stag, a lucky cat with her dog, or a penguin. The new ones have a home page (clock and air level) and a day page that follows their owner's week, and dress for the weather. The squirrel's extras (pet page, hearts, shop, visitors, plant) are add-ons with their own switches. See [docs/mascots.md](docs/mascots.md).
+- Five mascots, one per board (`idf.py menuconfig` → Desk notifier → Mascot): the squirrel, or a bunny, a stag, a lucky cat with her dog, or a penguin. The new ones have a home page (clock and air level) and a day page that follows their owner's week, and dress for the weather. All five support visits from the Android app or pet page, hearts, shop and plant. See [docs/mascots.md](docs/mascots.md).
   - Clock: time (set over the internet), date, indoor and outdoor temperature, today's low, high and chance of rain.
   - Air: a squirrel mascot whose mood shows the air level (very good, good, okay, bad), with temperature, humidity and score.
   - Day: the squirrel at its desk at home, doing what fits the time and weekday. The room's climate changes it (stuffy air: it yawns or opens the window; too warm, too cold, too dry, too humid; a sudden smell), so does the weather (umbrella, cocoa, thunder), and special days decorate the room (birthday, anniversary, Christmas, Advent, Halloween, Oktoberfest, ...). The real weather shows in the window, the real time on the wall clock. The scene is never random, but little things are: blinks, glances, a wave, a bird on the windowsill, a ladybug on the desk, a shooting star, a paper plane, a rare golden acorn. The moon shows its real phase, rainbows follow rain, a window-sill plant grows with good air day after day, and a wall calendar counts down to birthdays.
@@ -126,6 +126,9 @@ idf.py -p /dev/cu.usbserial-XXXX flash monitor
 ```
 
 ## Connect to Wi-Fi
+Use the [Android app](android/README.md) to pair over Bluetooth, select a 2.4 GHz network and control the display. The [Web Bluetooth page](setup/README.md) is also available.
+
+### Serial setup
 Open the serial console and run `wifi "<name>" <password>`. The device reboots and joins your network. It is then reachable as `desk-<last 6 MAC digits>.local`. The timezone is set in menuconfig (`DESK_TZ`, default Central Europe).
 
 ## API

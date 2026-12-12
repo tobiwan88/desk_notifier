@@ -62,7 +62,7 @@ Birthdays stay in the local, ignored `sdkconfig`, never in the repo.
 
 ### Add-ons
 
-The squirrel's extras each have a switch under Add-ons. They are on for the squirrel and off for the new mascots unless switched on.
+Under Visits, friendship and extras, all five mascots default to visits, hearts, shop and plant. Ambient visitors default to the squirrel only. Existing sdkconfig files retain explicit choices.
 
 | Option | What it adds | Needs |
 |---|---|---|
@@ -72,7 +72,7 @@ The squirrel's extras each have a switch under Add-ons. They are on for the squi
 | `DESK_ADDON_VISITORS` | Birds, butterflies, hedgehogs and the others dropping by | |
 | `DESK_ADDON_PLANT` | The window-sill plant | |
 
-In this first version the add-ons only show on the squirrel's pages. The new mascots' reactions, shop things and visitors come in a later change; their switches already exist so a board can be set up once.
+The [Android app](../android/README.md) and /pet share one friendship per board. On the four two-page mascots, an active visit temporarily replaces the home screen with the mascot, reaction, captions and shop accessories. The usual home and daily routine resume afterwards.
 
 ## Preview
 

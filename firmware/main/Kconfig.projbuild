@@ -177,24 +177,24 @@ menu "Desk notifier"
             bool "Lucky cat: a second, shorter dog walk at 17:00" if DESK_MASCOT_CAT
             default y
     endmenu
-    menu "Add-ons (the squirrel's extras: on for the squirrel, off for the new mascots unless switched on)"
+    menu "Visits, friendship and extras"
         config DESK_ADDON_PET_PAGE
             bool "Pet web page (/pet, /api/pet) and the reactions on screen"
-            default y if DESK_MASCOT_SQUIRREL
+            default y
         config DESK_ADDON_BOND
             bool "Hearts and coins earned through the pet page"
             depends on DESK_ADDON_PET_PAGE
-            default y if DESK_MASCOT_SQUIRREL
+            default y
         config DESK_ADDON_SHOP
             bool "Shop (/api/shop): hats, places, decoration, friends bought with coins"
             depends on DESK_ADDON_BOND
-            default y if DESK_MASCOT_SQUIRREL
+            default y
         config DESK_ADDON_VISITORS
             bool "Visitors: birds, butterflies, hedgehogs and others dropping by"
             default y if DESK_MASCOT_SQUIRREL
         config DESK_ADDON_PLANT
             bool "Window-sill plant that grows on good-air days and wilts on bad ones"
-            default y if DESK_MASCOT_SQUIRREL
+            default y
     endmenu
     menu "Weather (Open-Meteo, no API key)"
         config DESK_WEATHER_URL

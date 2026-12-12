@@ -49,4 +49,5 @@ _autosave-*
 
 # Private notes and patterns
 CLAUDE.local.md
+.local/
 .privacy-patterns

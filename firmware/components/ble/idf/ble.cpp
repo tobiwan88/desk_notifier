@@ -82,7 +82,12 @@ std::string status_text() {
     s.result = result;
     s.time_valid = clock_sync::valid();
     s.rssi = net::rssi();
-    return status_json(s);
+    auto json = status_json(s);
+#ifdef CONFIG_DESK_ADDON_SHOP
+    json.pop_back();
+    json += R"(,"visit":1})";
+#endif
+    return json;
 }
 
 int append(os_mbuf* om, const std::string& v) {
@@ -104,6 +109,8 @@ int handle_config(std::string_view json) {
         ESP_LOGW(kTag, "config rejected: %s", error_name(e));
         return BLE_ATT_ERR_VALUE_NOT_ALLOWED;  // the reason is in the status characteristic
     }
+    if (c.action == Action::Next) screen::next_page();
+    if (c.action == Action::Ack) screen::ack();
     std::string result = "ok";
     if (c.ssid) {
         if (!net::apply_wifi(*c.ssid, c.pass.value_or(""))) {
@@ -144,13 +151,28 @@ int config_access(std::uint16_t, std::uint16_t, ble_gatt_access_ctxt* ctxt, void
     return handle_config(buf);
 }
 
+// Keep the paired GATT layout stable. A V1 command selects a snapshot until
+// the next scan write. Reading it (including ATT read-blob) never repeats the action.
+std::string visit_reply;  // only accessed by the NimBLE host
 int scan_access(std::uint16_t, std::uint16_t, ble_gatt_access_ctxt* ctxt, void*) {
     if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {  // any value starts a scan; the list follows as a notification
+        visit_reply.clear();
+#ifdef CONFIG_DESK_ADDON_SHOP
+        const auto len = OS_MBUF_PKTLEN(ctxt->om);
+        if (len > 1) {
+            char command[40];
+            if (len > sizeof command || os_mbuf_copydata(ctxt->om, 0, len, command) != 0)
+                return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+            visit_reply = screen::visit(std::string_view(command, len));
+            return visit_reply.empty() ? BLE_ATT_ERR_VALUE_NOT_ALLOWED : 0;
+        }
+#endif
         g_scan_req = true;
         if (g_worker) xTaskNotifyGive(g_worker);
         return 0;
     }
     if (ctxt->op != BLE_GATT_ACCESS_OP_READ_CHR) return BLE_ATT_ERR_UNLIKELY;
+    if (!visit_reply.empty()) return append(ctxt->om, visit_reply);
     std::string v;
     {
         const std::lock_guard<std::mutex> lock(g_mx);
@@ -234,6 +256,7 @@ int gap_event(ble_gap_event* ev, void*) {
             return 0;
         case BLE_GAP_EVENT_DISCONNECT:
             g_conn = BLE_HS_CONN_HANDLE_NONE;
+            visit_reply.clear();
             g_sub_status = g_sub_scan = false;
             screen::show_pair_code(0);
             ESP_LOGI(kTag, "phone disconnected (reason %d)", ev->disconnect.reason);

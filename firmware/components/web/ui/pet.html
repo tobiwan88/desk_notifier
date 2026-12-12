@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6e7d0">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Squirrel</title>
+<title>Desk Notifier</title>
 <style>
 :root{--bg:#f6e7d0;--card:#fffaf2;--ink:#3b2a1e;--soft:#8a6f5a;--fur:#e0873a;--fur2:#b0602a;--heart:#e8506a;--ok:#5a9e5a;--line:#ead8bf}
 @media (prefers-color-scheme:dark){:root{--bg:#231a14;--card:#30251d;--ink:#f6e7d0;--soft:#c2a68f;--line:#4a3a2e}}
@@ -60,8 +60,8 @@ footer{text-align:center;color:var(--soft);font-size:13px;margin-top:22px}
 <body>
 <main>
 <header>
-  <div class="face" id="face">🐿️</div>
-  <h1 id="name" title="Tap to give me a name">Your squirrel<small>tap to give me a name</small></h1>
+  <div class="face" id="face">🐾</div>
+  <h1 id="name" title="Tap to give me a name">Your friend<small>tap to give me a name</small></h1>
   <div class="hearts" id="hearts"><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span></div>
   <div class="level" id="level">&nbsp;</div>
   <div class="bar"><i id="bar" style="width:0"></i></div>
@@ -97,7 +97,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;margin-top:22px}
 <h2>My shelf</h2>
 <div class="shelf" id="shelf"><span class="none">Nothing yet. Gifts end up here, and on the wall at the desk.</span></div>
 
-<h2>The squirrel shop <small id="shopnote"></small></h2>
+<h2>The shop <small id="shopnote"></small></h2>
 <div id="shopbox"><div class="note">Loading the shop…</div></div>
 
 <h2>My wardrobe</h2>
@@ -115,9 +115,11 @@ function say(t){$("say").textContent=t;const f=$("face");f.classList.remove("bou
 
 function show(s){
   state=s;
+  const species=s.species||"squirrel";
+  $("face").textContent=({squirrel:"🐿️",bunny:"🐰",cat:"🐱",stag:"🦌",penguin:"🐧"})[species]||"🐾";
   const nm=s.name?s.name.charAt(0)+s.name.slice(1).toLowerCase():"";
-  $("name").innerHTML=(nm||"Your squirrel")+"<small>"+(nm?"tap to rename":"tap to give me a name")+"</small>";
-  document.title=nm||"Squirrel";
+  $("name").innerHTML=(nm||"Your "+species)+"<small>"+(nm?"tap to rename":"tap to give me a name")+"</small>";
+  document.title=nm||"Visit the "+species;
   [...$("hearts").children].forEach((h,i)=>h.classList.toggle("on",i<s.hearts));
   $("level").textContent=s.level_name.charAt(0)+s.level_name.slice(1).toLowerCase()+": "+LEVEL_TEXT[s.level];
   const lo=s.level*20,hi=s.next;$("bar").style.width=(s.level>=4?100:Math.max(4,(s.score-lo)/(hi-lo)*100))+"%";

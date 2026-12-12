@@ -153,7 +153,7 @@ void front(const Canvas& cv, const AirData& d, const Pose& p, float cx, float cy
             props::treat(cv, m.X(125), m.Y(ty), 1.6f, r.item, 0);
             arm(cv, m, 106, 128, 115, ty + 3);
             arm(cv, m, 144, 128, 135, ty + 3);
-            if (!r.too_full && k > 0.3f) {  // full cheeks
+            if (d.mascot == Mascot::Squirrel && !r.too_full && k > 0.3f) {  // full cheeks
                 const float puff = 5 + std::sin(static_cast<float>(t) / 140.0f);
                 for (const float x : {101.0f, 149.0f}) {
                     draw::circle(cv, m.X(x), m.Y(112), (4 + puff) * s, hex(kFur));

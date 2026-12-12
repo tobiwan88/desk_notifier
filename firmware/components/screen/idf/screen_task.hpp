@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <string>
 #include <string_view>
 
 #include "engine/core/types.hpp"
@@ -25,6 +26,8 @@ void bench() noexcept;  // logs the render time of fixed scenes (console `bench`
 void show_pair_code(std::uint32_t code) noexcept;  // Bluetooth passkey over every page for 60 s, 0 clears it
 void ack() noexcept;   // button or POST /api/ack: snoozes the fresh-air alert
 Stats stats() noexcept;
+const char* pet_species() noexcept;
+std::string visit(std::string_view command);
 void show_page(Page p) noexcept;  // fade to this page (it then rotates on as usual)
 void next_page() noexcept;
 Page page() noexcept;             // the page on screen now

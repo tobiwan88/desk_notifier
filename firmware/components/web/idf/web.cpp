@@ -85,13 +85,15 @@ esp_err_t get_status(httpd_req_t* r) {
 
 esp_err_t get_sensor(httpd_req_t* r) {
     const auto s = sensor::latest();
-    char b[400];
+    char b[480];
     std::snprintf(b, sizeof b,
-        R"({"ok":%s,"temp_c":%.2f,"humidity":%.1f,"pressure_hpa":%.1f,"gas_ohm":%.0f,"gas_valid":%s,"score":%d,"level":"%s","age_ms":%lu,"temp_src":"%s","bme_temp_c":%.2f})",
+        R"({"ok":%s,"temp_c":%.2f,"humidity":%.1f,"pressure_hpa":%.1f,"gas_ohm":%.0f,"gas_valid":%s,"score":%d,"level":"%s","age_ms":%lu,"temp_src":"%s","bme_temp_c":%.2f,)"
+        R"("voc_index":%d,"voc_learning":%s,"voc_state":"%s"})",
         s.ok ? "true" : "false", static_cast<double>(s.reading.temp_c), static_cast<double>(s.reading.rh),
         static_cast<double>(s.reading.hpa), static_cast<double>(s.reading.gas_ohm), s.reading.gas_valid ? "true" : "false",
         s.quality.score, sensor::level_name(s.quality.level), static_cast<unsigned long>(s.age_ms),
-        s.reading.sht40 ? "sht40" : "bme688", static_cast<double>(s.reading.bme_temp_c));
+        s.reading.sht40 ? "sht40" : "bme688", static_cast<double>(s.reading.bme_temp_c),
+        s.voc_index, s.voc_learning ? "true" : "false", sensor::restore_name(s.voc_restored));
     send_json(r, "200 OK", b);
     return ESP_OK;
 }
@@ -310,6 +312,9 @@ esp_err_t post_ota(httpd_req_t* r) {
 // ---- the pet page: open to everyone on the local network, no token ------------------------------------------
 
 [[maybe_unused]] void pet_json(std::string& out, const screen::Bond& b, const char* name, bool time_valid) {
+    out += R"("species":")";
+    out += screen::pet_species();
+    out += R"(",)";
     const int lvl = screen::level(b);
     char buf[400];
     std::string done = "[", gifts = "[";
@@ -350,6 +355,24 @@ esp_err_t post_ota(httpd_req_t* r) {
     for (const int i : {s.look.hat, s.look.face, s.look.body, s.look.place, s.look.buddy, s.look.window, s.look.wall, s.look.desk})
         if (i >= 0) { out += first ? "\"" : ",\""; out += screen::shop_item(i).id; out += '"'; first = false; }
     out += "]}";
+}
+
+[[maybe_unused]] esp_err_t post_visit(httpd_req_t* r) {
+    char body[40];
+    if (!r->content_len || r->content_len > sizeof body) {
+        send_error(r, engine::Err::BadJson, "invalid visit");
+        return ESP_OK;
+    }
+    std::size_t used = 0;
+    while (used < r->content_len) {
+        const int n = httpd_req_recv(r, body + used, r->content_len - used);
+        if (n <= 0) return ESP_FAIL;
+        used += n;
+    }
+    const auto out = screen::visit(std::string_view(body, used));
+    if (out.empty()) send_error(r, engine::Err::BadJson, "invalid visit");
+    else send_json(r, "200 OK", out.c_str());
+    return ESP_OK;
 }
 
 [[maybe_unused]] esp_err_t get_shop(httpd_req_t* r) {
@@ -481,6 +504,7 @@ std::expected<void, engine::Err> start() noexcept {
         {.uri = "/api/pet", .method = HTTP_POST, .handler = post_pet, .user_ctx = nullptr},
 #endif
 #ifdef CONFIG_DESK_ADDON_SHOP
+        {.uri = "/api/visit", .method = HTTP_POST, .handler = post_visit, .user_ctx = nullptr},
         {.uri = "/api/shop", .method = HTTP_GET, .handler = get_shop, .user_ctx = nullptr},
         {.uri = "/api/shop", .method = HTTP_POST, .handler = post_shop, .user_ctx = nullptr},
 #endif

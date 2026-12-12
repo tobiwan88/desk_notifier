@@ -34,6 +34,21 @@ TEST_CASE("config handles escapes, unicode and the reboot flag") {
     CHECK(c.reboot);
 }
 
+TEST_CASE("authenticated control writes are separate from provisioning") {
+    Config c;
+    CHECK_EQ(parse_config(R"({"action":"next"})", c), ParseError::None);
+    CHECK(c.action == Action::Next);
+    CHECK_EQ(parse_config(R"({"action":"ack"})", c), ParseError::None);
+    CHECK(c.action == Action::Ack);
+    CHECK_EQ(parse_config(R"({"action":"other"})", c), ParseError::Json);
+    CHECK_EQ(parse_config(R"({"action":"next","ssid":"Net"})", c), ParseError::Json);
+    CHECK_EQ(parse_config(R"({"reboot":true,"action":"ack"})", c), ParseError::Json);
+    CHECK_EQ(parse_config(R"({"action":"next","action":"ack"})", c), ParseError::Json);
+    CHECK_EQ(parse_config(R"({"action":true})", c), ParseError::Json);
+    CHECK_EQ(parse_config(R"({"ssid":"Net"})", c), ParseError::None);
+    CHECK(c.action == Action::None);
+}
+
 TEST_CASE("config rejects bad input") {
     Config c;
     CHECK_EQ(parse_config("", c), ParseError::Json);
@@ -71,7 +86,7 @@ TEST_CASE("status json escapes strings") {
     s.time_valid = true;
     s.rssi = -55;
     CHECK(status_json(s) ==
-          R"({"v":"abc","wifi":"connected","ssid":"m\"n\u000a","ip":"203.0.113.5","host":"desk","tz":"UTC0","result":"ok","time":true,"rssi":-55})");
+          R"({"v":"abc","wifi":"connected","ssid":"m\"n\u000a","ip":"203.0.113.5","host":"desk","tz":"UTC0","result":"ok","time":true,"rssi":-55,"control":true})");
 }
 
 TEST_CASE("scan list is sorted, unique, without hidden networks and short enough") {
