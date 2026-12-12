@@ -51,3 +51,9 @@ _autosave-*
 CLAUDE.local.md
 .local/
 .privacy-patterns
+
+# Editor/agent caches and scratch (clangd index, agent worktrees, compile db)
+.cache/
+.claude/worktrees/
+.claude/settings.local.json
+compile_commands.json
