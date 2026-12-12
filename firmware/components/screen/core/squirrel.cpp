@@ -6,6 +6,7 @@
 
 #include "screen/core/draw.hpp"
 #include "screen/core/friend_view.hpp"
+#include "screen/core/mascot_view.hpp"
 #include "screen/core/props.hpp"
 #include "screen/core/shop.hpp"
 #include "screen/core/sky.hpp"
@@ -691,7 +692,26 @@ void render_air(const Canvas& cv, const AirData& d) noexcept {
     look.wolf = d.wolf;
     friends::Pose pose{face, look, q};
     if (reacting) pose = friends::pose(d, face, look, q);
-    if (pose.outfit.umbrella) draw_squirrel(cv, 144, 156, 0.78f, pose.face, t, pose.outfit, pose.q);  // smaller, canopy clear of the top text
+    if (d.mascot != Mascot::Squirrel && reacting) {
+        MascotLook l;
+        l.who = d.mascot;
+        l.coat = d.coat;
+        l.face = face_for(pose.face);
+        l.wave = d.react.r.action == Action::Pet || d.react.r.action == Action::Party;
+        const float y = 110 - pose.q.hop * 9;
+        draw_mascot(cv, 146, y, 0.74f, l, t);
+        if (pose.outfit.wear_body == 0) props::xmas_sweater(cv, 146, y + 28, 23, 18, t);
+        if (pose.outfit.wear_body == 1) props::swim_ring(cv, 146, y + 35, 29, t);
+        if (pose.outfit.wear_face >= 0) props::party_glasses(cv, 134, y - 10, 158, y - 10, 11, t);
+        if (pose.outfit.wear_hat >= 0) props::shop_hat(cv, pose.outfit.wear_hat, 146, y - 39, 52, t);
+        if (d.react.r.action == Action::Play) {
+            const float k = pose.q.toss;
+            const float x = 146 + 38 * std::sin(k * 2 * kPi);
+            const float ball_y = y + 22 - 77 * std::sin(k * kPi);
+            draw::circle(cv, x, ball_y, 9, hex(0xE2F465));
+            draw::circle(cv, x - 3, ball_y - 3, 2, hex(0xFFFFFF));
+        }
+    } else if (pose.outfit.umbrella) draw_squirrel(cv, 144, 156, 0.78f, pose.face, t, pose.outfit, pose.q);  // smaller, canopy clear of the top text
     else draw_squirrel(cv, 146, 136, 0.92f, pose.face, t, pose.outfit, pose.q);
     if (reacting) friends::front(cv, d, pose, 146, 136, 0.92f);
     if (q.howl > 0.05f && !reacting) fun::howl_text(cv, 150, 106, 178, 128, q.howl, t);

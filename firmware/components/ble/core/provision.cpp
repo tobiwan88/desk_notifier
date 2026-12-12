@@ -168,7 +168,12 @@ ParseError parse_config(std::string_view json, Config& out) noexcept {
         for (;;) {
             if (!c.eat('"') || !string_body(c, key) || !c.eat(':')) return ParseError::Json;
             c.ws();
-            if (c.eat('"')) {
+            if (key == "action") {
+                if (out.action != Action::None || !c.eat('"') || !string_body(c, val)) return ParseError::Json;
+                if (val == "next") out.action = Action::Next;
+                else if (val == "ack") out.action = Action::Ack;
+                else return ParseError::Json;
+            } else if (c.eat('"')) {
                 if (!string_body(c, val)) return ParseError::Json;
                 if (key == "ssid") out.ssid = val;
                 else if (key == "pass") out.pass = val;
@@ -189,6 +194,9 @@ ParseError parse_config(std::string_view json, Config& out) noexcept {
     c.ws();
     if (c.i != json.size()) return ParseError::Json;
 
+    if (out.action != Action::None) {
+        return (out.ssid || out.pass || out.tz || out.hostname || out.reboot) ? ParseError::Json : ParseError::None;
+    }
     if (out.ssid && (out.ssid->empty() || out.ssid->size() > 32)) return ParseError::Ssid;
     if (out.pass && !out.pass->empty() && (out.pass->size() < 8 || out.pass->size() > 63)) return ParseError::Pass;
     if (out.pass && !out.ssid) return ParseError::Ssid;  // a password alone would silently break the saved network
@@ -207,8 +215,8 @@ std::string status_json(const Status& s) {
     add_str(o, "host", s.hostname);
     add_str(o, "tz", s.tz);
     add_str(o, "result", s.result);
-    char b[48];
-    std::snprintf(b, sizeof b, ",\"time\":%s,\"rssi\":%d}", s.time_valid ? "true" : "false", s.rssi);
+    char b[64];
+    std::snprintf(b, sizeof b, ",\"time\":%s,\"rssi\":%d,\"control\":true}", s.time_valid ? "true" : "false", s.rssi);
     o += b;
     return o;
 }

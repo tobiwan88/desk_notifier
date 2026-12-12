@@ -9,6 +9,7 @@
 #include "screen/core/draw.hpp"
 #include "screen/core/props.hpp"
 #include "screen/core/shop.hpp"
+#include "screen/core/visit_view.hpp"
 
 namespace screen::friends {
 namespace {
@@ -153,7 +154,7 @@ void front(const Canvas& cv, const AirData& d, const Pose& p, float cx, float cy
             props::treat(cv, m.X(125), m.Y(ty), 1.6f, r.item, 0);
             arm(cv, m, 106, 128, 115, ty + 3);
             arm(cv, m, 144, 128, 135, ty + 3);
-            if (!r.too_full && k > 0.3f) {  // full cheeks
+            if (d.mascot == Mascot::Squirrel && !r.too_full && k > 0.3f) {  // full cheeks
                 const float puff = 5 + std::sin(static_cast<float>(t) / 140.0f);
                 for (const float x : {101.0f, 149.0f}) {
                     draw::circle(cv, m.X(x), m.Y(112), (4 + puff) * s, hex(kFur));
@@ -236,17 +237,7 @@ void labels(const Canvas& cv, const AirData& d) noexcept {
         if (k >= 0.4f) draw::label(cv, 208, 2, hex(0xFF8FA8), it.name);
         return;
     }
-    const char* word = "";
-    switch (r.action) {
-        case Action::Feed: word = r.too_full ? "TOO FULL!" : "YUM!"; break;
-        case Action::Coffee: word = "CHEERS!"; break;
-        case Action::Party: word = "PARTY!"; break;
-        case Action::Pet: word = "PURRR"; break;
-        case Action::Play: word = "CATCH!"; break;
-        case Action::Water: word = "FRESH WATER!"; break;
-        case Action::GoodNight: word = "NIGHT NIGHT"; break;
-        case Action::Gift: word = r.new_gift ? "FOR ME? THANKS!" : "THANK YOU!"; break;
-    }
+    const char* word = visit_word(Mascot::Squirrel, r, -1);  // "PURRR" is the cat's now: "SNUGGLE!"
     // the first line: a welcome back or a new level first, then the reaction itself
     char top[24];
     if (r.welcome_back && k < 0.4f) std::snprintf(top, sizeof top, "YOU'RE BACK!");

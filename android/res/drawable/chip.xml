@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="324" android:viewportHeight="324">
+    <group android:translateX="62" android:translateY="62">
+        <path android:fillColor="#22182C" android:pathData="M55,14 H59 q3,0 3,3 V33 q0,3 -3,3 H55 q-3,0 -3,-3 V17 q0,-3 3,-3Z M81,14 H85 q3,0 3,3 V33 q0,3 -3,3 H81 q-3,0 -3,-3 V17 q0,-3 3,-3Z M115,14 H119 q3,0 3,3 V33 q0,3 -3,3 H115 q-3,0 -3,-3 V17 q0,-3 3,-3Z M141,14 H145 q3,0 3,3 V33 q0,3 -3,3 H141 q-3,0 -3,-3 V17 q0,-3 3,-3Z M55,164 H59 q3,0 3,3 V183 q0,3 -3,3 H55 q-3,0 -3,-3 V167 q0,-3 3,-3Z M81,164 H85 q3,0 3,3 V183 q0,3 -3,3 H81 q-3,0 -3,-3 V167 q0,-3 3,-3Z M115,164 H119 q3,0 3,3 V183 q0,3 -3,3 H115 q-3,0 -3,-3 V167 q0,-3 3,-3Z M141,164 H145 q3,0 3,3 V183 q0,3 -3,3 H141 q-3,0 -3,-3 V167 q0,-3 3,-3Z M17,52 H33 q3,0 3,3 V59 q0,3 -3,3 H17 q-3,0 -3,-3 V55 q0,-3 3,-3Z M17,78 H33 q3,0 3,3 V85 q0,3 -3,3 H17 q-3,0 -3,-3 V81 q0,-3 3,-3Z M17,112 H33 q3,0 3,3 V119 q0,3 -3,3 H17 q-3,0 -3,-3 V115 q0,-3 3,-3Z M17,138 H33 q3,0 3,3 V145 q0,3 -3,3 H17 q-3,0 -3,-3 V141 q0,-3 3,-3Z M167,52 H183 q3,0 3,3 V59 q0,3 -3,3 H167 q-3,0 -3,-3 V55 q0,-3 3,-3Z M167,78 H183 q3,0 3,3 V85 q0,3 -3,3 H167 q-3,0 -3,-3 V81 q0,-3 3,-3Z M167,112 H183 q3,0 3,3 V119 q0,3 -3,3 H167 q-3,0 -3,-3 V115 q0,-3 3,-3Z M167,138 H183 q3,0 3,3 V145 q0,3 -3,3 H167 q-3,0 -3,-3 V141 q0,-3 3,-3Z"/>
+        <path android:fillColor="#22182C" android:pathData="M58,34 H142 q24,0 24,24 V142 q0,24 -24,24 H58 q-24,0 -24,-24 V58 q0,-24 24,-24Z"/>
+        <path android:fillColor="#2F233B" android:strokeColor="#29F7F6F2" android:strokeWidth="1.5" android:pathData="M62,48 H138 q14,0 14,14 V138 q0,14 -14,14 H62 q-14,0 -14,-14 V62 q0,-14 14,-14Z"/>
+        <path android:pathData="M 56 100 H 68 L 76 74 L 88 128 L 100 58 L 112 134 L 124 78 L 132 100 H 144" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:startX="56" android:endX="144" android:startY="100" android:endY="100"
+                    android:startColor="#FFB703" android:centerColor="#00A859" android:endColor="#0077E6"/>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

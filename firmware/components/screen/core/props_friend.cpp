@@ -455,4 +455,101 @@ void bow(const Canvas& cv, float x, float y, float s) noexcept {
     g.glint(-0.5f, -0.5f, 0.4f, 170);
 }
 
+// ---- the visits of the new mascots: a dog bone, the owner's hand, balls -----------------------------------------
+
+void dog_bone(const Canvas& cv, float x, float y, float s) noexcept {
+    draw::capsule(cv, x - 6 * s, y, x + 6 * s, y, 2.2f * s, hex(0xF3E3C0));
+    for (const float dx : {-7.0f, 7.0f})
+        for (const float dy : {-2.5f, 2.5f}) draw::circle(cv, x + dx * s, y + dy * s, 2.6f * s, hex(0xF3E3C0));
+}
+
+void hand(const Canvas& cv, float x, float y, float s, float angle) noexcept {
+    const Icon g{cv, x, y, s, angle};
+    constexpr std::uint32_t kSkin = 0xF6C9A8, kSkinDark = 0xC98F70, kSleeve = 0x5B7BD5, kSleeveDark = 0x34489A;
+    // the sleeve from above, a white cuff
+    g.seg(0, -60, 0, -24, 8.5f, kSleeve, kSleeveDark);
+    // outlines of the palm, the four fingers and the thumb first, then the skin over them
+    constexpr float kFx[4] = {-6.3f, -2.1f, 2.1f, 6.3f}, kTip[4] = {-3.0f, -0.8f, -0.6f, -2.6f};
+    g.ring(0, -14, 8.6f, kSkinDark);
+    for (int i = 0; i < 4; ++i) g.line(kFx[i], -13, kFx[i] * 1.05f, kTip[i], 2.3f + 0.7f, kSkinDark);
+    g.line(8, -16, 12.5f, -9, 2.5f + 0.7f, kSkinDark);
+    g.disc(0, -14, 8.6f, kSkin);
+    for (int i = 0; i < 4; ++i) g.line(kFx[i], -13, kFx[i] * 1.05f, kTip[i], 2.3f, kSkin);
+    g.line(8, -16, 12.5f, -9, 2.5f, kSkin);
+    for (int i = 0; i < 3; ++i) g.line((kFx[i] + kFx[i + 1]) / 2, -8, (kFx[i] + kFx[i + 1]) / 2, -4, 0.35f, kSkinDark);
+    g.seg(-9, -23, 9, -23, 2.6f, 0xFFFFFF, 0xC3CCDB);
+}
+
+void ball(const Canvas& cv, float x, float y, float s, int kind, float angle) noexcept {
+    const Icon g{cv, x, y, s, angle};
+    switch (kind) {
+        case kBallTennis: {  // yellow-green felt, two white seams
+            g.dot(0, 0, 8, 0xD8EC48, 0x8EA020);
+            for (const float side : {-1.0f, 1.0f}) {
+                Pt q[5];
+                for (int k = 0; k < 5; ++k) {
+                    const float a = -0.9f + 1.8f * static_cast<float>(k) / 4.0f;
+                    q[k] = {side * (12.5f - 7.5f * std::cos(a)), 7.5f * std::sin(a)};
+                }
+                for (int k = 0; k < 4; ++k) g.line(q[k].x, q[k].y, q[k + 1].x, q[k + 1].y, 0.7f, 0xFFFFFF);
+            }
+            g.glint(-3, -3, 1.6f, 150);
+            break;
+        }
+        case kBallFootball: {  // white with a black pentagon and patches at the edge
+            g.dot(0, 0, 8, 0xFFFFFF, 0x5A5A66);
+            Pt pent[5];
+            for (int k = 0; k < 5; ++k) {
+                const float a = -kPi / 2 + static_cast<float>(k) * 2 * kPi / 5;
+                pent[k] = {3.0f * std::cos(a), 3.0f * std::sin(a)};
+            }
+            g.poly_fill(pent, 5, 0x22222A);
+            for (int k = 0; k < 5; ++k) {
+                const float a = kPi / 2 + static_cast<float>(k) * 2 * kPi / 5;
+                g.disc(6.3f * std::cos(a), 6.3f * std::sin(a), 1.5f, 0x22222A);
+                g.line(3.0f * std::cos(a), 3.0f * std::sin(a), 5.2f * std::cos(a), 5.2f * std::sin(a), 0.35f, 0x5A5A66);
+            }
+            g.glint(-3, -3.5f, 1.4f, 120);
+            break;
+        }
+        case kBallYarn: {  // a pink ball of wool, strands wound around it, a loose end
+            g.dot(0, 0, 8, 0xE0607A, 0xA03050);
+            for (const float v : {-4.5f, -1.5f, 1.5f, 4.5f}) {
+                const float hw = std::sqrt(std::max(0.0f, 52.0f - v * v));
+                g.line(-hw, v - 1.2f, hw, v + 1.2f, 0.45f, 0xF59AAE);
+            }
+            g.line(-5.5f, -5.5f, 5.5f, 5.5f, 0.45f, 0xC0405E);
+            g.line(6, 5, 10, 8, 0.5f, 0xE0607A);
+            g.line(10, 8, 13, 7, 0.5f, 0xE0607A);
+            break;
+        }
+        case kBallSnow: {  // a snowball, blue shade on one side
+            g.dot(0, 0, 8, 0xFFFFFF, 0xB8C8DC);
+            g.ell_fill(2.2f, 2.4f, 5.0f, 4.0f, 0.6f, 0xE4ECF6);
+            g.disc(-3, 2, 0.8f, 0xD2DEEC);
+            g.disc(3, -3, 0.6f, 0xD2DEEC);
+            g.glint(-3, -3, 1.6f, 220);
+            break;
+        }
+        case kBallBeach: {  // white with red, blue and yellow segments
+            g.dot(0, 0, 8, 0xFFFFFF, 0x9AA0B0);
+            constexpr std::uint32_t kSeg[3] = {0xE8483A, 0x3E7CD8, 0xF2C83A};
+            for (int k = 0; k < 3; ++k) {
+                Pt w[6];
+                w[0] = {0, 0};
+                for (int j = 0; j < 5; ++j) {
+                    const float a = static_cast<float>(k) * 2 * kPi / 3 + static_cast<float>(j) * (kPi / 3) / 4.0f;
+                    w[j + 1] = {8 * std::cos(a), 8 * std::sin(a)};
+                }
+                g.poly_fill(w, 6, kSeg[k]);
+            }
+            g.dot(0, 0, 1.6f, 0xFFFFFF, 0x9AA0B0);
+            g.glint(-3, -3.5f, 1.5f, 160);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 }  // namespace screen::props

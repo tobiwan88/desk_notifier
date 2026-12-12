@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <string>
 #include <string_view>
 
 #include "engine/core/types.hpp"
@@ -25,6 +26,9 @@ void bench() noexcept;  // logs the render time of fixed scenes (console `bench`
 void show_pair_code(std::uint32_t code) noexcept;  // Bluetooth passkey over every page for 60 s, 0 clears it
 void ack() noexcept;   // button or POST /api/ack: snoozes the fresh-air alert
 Stats stats() noexcept;
+const char* pet_species() noexcept;
+const char* pet_treat(int i) noexcept;  // what Feed brings for treat index 0..2 on this desk's species (CARROT, APPLE, ...)
+std::string visit(std::string_view command);
 void show_page(Page p) noexcept;  // fade to this page (it then rotates on as usual)
 void next_page() noexcept;
 Page page() noexcept;             // the page on screen now
@@ -34,6 +38,7 @@ Page page() noexcept;             // the page on screen now
 struct PetResult {
     Reaction reaction{};
     Bond bond{};
+    bool later = false;  // the air alarm is on: counted, but the reaction waits for the ack
 };
 std::optional<PetResult> pet(Action a, int item) noexcept;
 struct PetStatus {

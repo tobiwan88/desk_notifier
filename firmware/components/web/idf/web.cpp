@@ -85,13 +85,15 @@ esp_err_t get_status(httpd_req_t* r) {
 
 esp_err_t get_sensor(httpd_req_t* r) {
     const auto s = sensor::latest();
-    char b[400];
+    char b[480];
     std::snprintf(b, sizeof b,
-        R"({"ok":%s,"temp_c":%.2f,"humidity":%.1f,"pressure_hpa":%.1f,"gas_ohm":%.0f,"gas_valid":%s,"score":%d,"level":"%s","age_ms":%lu,"temp_src":"%s","bme_temp_c":%.2f})",
+        R"({"ok":%s,"temp_c":%.2f,"humidity":%.1f,"pressure_hpa":%.1f,"gas_ohm":%.0f,"gas_valid":%s,"score":%d,"level":"%s","age_ms":%lu,"temp_src":"%s","bme_temp_c":%.2f,)"
+        R"("voc_index":%d,"voc_learning":%s,"voc_state":"%s"})",
         s.ok ? "true" : "false", static_cast<double>(s.reading.temp_c), static_cast<double>(s.reading.rh),
         static_cast<double>(s.reading.hpa), static_cast<double>(s.reading.gas_ohm), s.reading.gas_valid ? "true" : "false",
         s.quality.score, sensor::level_name(s.quality.level), static_cast<unsigned long>(s.age_ms),
-        s.reading.sht40 ? "sht40" : "bme688", static_cast<double>(s.reading.bme_temp_c));
+        s.reading.sht40 ? "sht40" : "bme688", static_cast<double>(s.reading.bme_temp_c),
+        s.voc_index, s.voc_learning ? "true" : "false", sensor::restore_name(s.voc_restored));
     send_json(r, "200 OK", b);
     return ESP_OK;
 }
@@ -309,7 +311,17 @@ esp_err_t post_ota(httpd_req_t* r) {
 
 // ---- the pet page: open to everyone on the local network, no token ------------------------------------------
 
-void pet_json(std::string& out, const screen::Bond& b, const char* name, bool time_valid) {
+[[maybe_unused]] void pet_json(std::string& out, const screen::Bond& b, const char* name, bool time_valid) {
+    out += R"("species":")";
+    out += screen::pet_species();
+    out += R"(",)";
+    out += R"("treats":[)";  // what Feed brings on this desk, in wire id order (acorn, hazelnut, berry)
+    for (int i = 0; i < screen::kTreatCount; ++i) {
+        out += i ? ",\"" : "\"";
+        out += screen::pet_treat(i);
+        out += '"';
+    }
+    out += "],";
     const int lvl = screen::level(b);
     char buf[400];
     std::string done = "[", gifts = "[";
@@ -329,7 +341,7 @@ void pet_json(std::string& out, const screen::Bond& b, const char* name, bool ti
 }
 
 // {"open":..,"coins":..,"offer":[{id,name,shelf,price,season}],"owned":[ids],"wearing":[ids]}
-void shop_json(std::string& out, const screen::ShopStatus& s) {
+[[maybe_unused]] void shop_json(std::string& out, const screen::ShopStatus& s) {
     char buf[200];
     std::snprintf(buf, sizeof buf, R"({"open":%s,"coins":%d,"coins_total":%d,"hearts":%d,"time_valid":%s,"offer":[)",
                   screen::shop_open(s.bond) ? "true" : "false", s.bond.coins, s.bond.coins_total, screen::level(s.bond) + 1,
@@ -352,7 +364,25 @@ void shop_json(std::string& out, const screen::ShopStatus& s) {
     out += "]}";
 }
 
-esp_err_t get_shop(httpd_req_t* r) {
+[[maybe_unused]] esp_err_t post_visit(httpd_req_t* r) {
+    char body[40];
+    if (!r->content_len || r->content_len > sizeof body) {
+        send_error(r, engine::Err::BadJson, "invalid visit");
+        return ESP_OK;
+    }
+    std::size_t used = 0;
+    while (used < r->content_len) {
+        const int n = httpd_req_recv(r, body + used, r->content_len - used);
+        if (n <= 0) return ESP_FAIL;
+        used += n;
+    }
+    const auto out = screen::visit(std::string_view(body, used));
+    if (out.empty()) send_error(r, engine::Err::BadJson, "invalid visit");
+    else send_json(r, "200 OK", out.c_str());
+    return ESP_OK;
+}
+
+[[maybe_unused]] esp_err_t get_shop(httpd_req_t* r) {
     std::string out;
     shop_json(out, screen::shop_status());
     send_json(r, "200 OK", out.c_str());
@@ -360,7 +390,7 @@ esp_err_t get_shop(httpd_req_t* r) {
 }
 
 // {"buy":"tophat"}: buys one of today's six. Always answers 200 with a friendly message when it does not work out.
-esp_err_t post_shop(httpd_req_t* r) {
+[[maybe_unused]] esp_err_t post_shop(httpd_req_t* r) {
     char body[96]{};
     const int n = r->content_len > 0 ? httpd_req_recv(r, body, std::min<std::size_t>(r->content_len, sizeof body - 1)) : 0;
     const std::string_view b(body, static_cast<std::size_t>(std::max(n, 0)));
@@ -389,14 +419,14 @@ esp_err_t post_shop(httpd_req_t* r) {
 extern const char pet_html_start[] asm("_binary_pet_html_start");
 extern const char pet_html_end[] asm("_binary_pet_html_end");
 
-esp_err_t get_pet_page(httpd_req_t* r) {
+[[maybe_unused]] esp_err_t get_pet_page(httpd_req_t* r) {
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
     httpd_resp_send(r, pet_html_start, pet_html_end - pet_html_start - 1);
     return ESP_OK;
 }
 
-esp_err_t get_pet(httpd_req_t* r) {
+[[maybe_unused]] esp_err_t get_pet(httpd_req_t* r) {
     const auto s = screen::pet_status();
     std::string out = "{";
     pet_json(out, s.bond, s.name, s.time_valid);
@@ -406,7 +436,7 @@ esp_err_t get_pet(httpd_req_t* r) {
 }
 
 // {"action":"feed","item":"hazelnut"} | {"action":"gift","item":"shell"} | {"action":"party"} | {"name":"Nutty"}
-esp_err_t post_pet(httpd_req_t* r) {
+[[maybe_unused]] esp_err_t post_pet(httpd_req_t* r) {
     char body[128]{};
     const int n = r->content_len > 0 ? httpd_req_recv(r, body, std::min<std::size_t>(r->content_len, sizeof body - 1)) : 0;
     const std::string_view b(body, static_cast<std::size_t>(std::max(n, 0)));
@@ -424,12 +454,12 @@ esp_err_t post_pet(httpd_req_t* r) {
     if (!res) { send_json(r, "503 Service Unavailable", R"({"ok":false,"message":"the squirrel is still waking up, try again in a minute"})"); return ESP_OK; }
     const auto& x = res->reaction;
     const auto s = screen::pet_status();
-    char head[256];
+    char head[288];
     std::snprintf(head, sizeof head,
-                  R"({"ok":true,"action":"%s","item":"%s","gain":%d,"coins_earned":%d,"first_today":%s,"too_full":%s,"welcome_back":%s,"level_up":%s,"new_gift":%s,)",
+                  R"({"ok":true,"action":"%s","item":"%s","gain":%d,"coins_earned":%d,"first_today":%s,"too_full":%s,"welcome_back":%s,"level_up":%s,"new_gift":%s,"later":%s,)",
                   screen::action_name(x.action), x.action == screen::Action::Gift ? screen::gift_name(x.item) : x.action == screen::Action::Feed ? screen::treat_name(x.item) : "",
                   x.gain, x.coins, x.first_today ? "true" : "false", x.too_full ? "true" : "false", x.welcome_back ? "true" : "false",
-                  x.level_up ? "true" : "false", x.new_gift ? "true" : "false");
+                  x.level_up ? "true" : "false", x.new_gift ? "true" : "false", res->later ? "true" : "false");
     std::string out = head;
     pet_json(out, res->bond, s.name, true);
     out += "}";
@@ -475,11 +505,16 @@ std::expected<void, engine::Err> start() noexcept {
     const httpd_uri_t routes[] = {
         {.uri = "/", .method = HTTP_GET, .handler = get_root, .user_ctx = nullptr},
         {.uri = "/clip_encoder.js", .method = HTTP_GET, .handler = get_encoder, .user_ctx = nullptr},
+#ifdef CONFIG_DESK_ADDON_PET_PAGE  // Kconfig add-ons: the pet page, and the shop on top of it
         {.uri = "/pet", .method = HTTP_GET, .handler = get_pet_page, .user_ctx = nullptr},
         {.uri = "/api/pet", .method = HTTP_GET, .handler = get_pet, .user_ctx = nullptr},
         {.uri = "/api/pet", .method = HTTP_POST, .handler = post_pet, .user_ctx = nullptr},
+#endif
+#ifdef CONFIG_DESK_ADDON_SHOP
+        {.uri = "/api/visit", .method = HTTP_POST, .handler = post_visit, .user_ctx = nullptr},
         {.uri = "/api/shop", .method = HTTP_GET, .handler = get_shop, .user_ctx = nullptr},
         {.uri = "/api/shop", .method = HTTP_POST, .handler = post_shop, .user_ctx = nullptr},
+#endif
         {.uri = "/api/status", .method = HTTP_GET, .handler = get_status, .user_ctx = nullptr},
         {.uri = "/api/sensor", .method = HTTP_GET, .handler = get_sensor, .user_ctx = nullptr},
         {.uri = "/api/ack", .method = HTTP_POST, .handler = post_ack, .user_ctx = nullptr},

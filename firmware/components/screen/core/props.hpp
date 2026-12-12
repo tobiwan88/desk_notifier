@@ -96,6 +96,14 @@ void gift_shelf(const Canvas& cv, float x, float y, float w, unsigned gifts) noe
 void treat(const Canvas& cv, float x, float y, float s, int i, float angle) noexcept;
 void nightcap(const Canvas& cv, float cx, float brim_y, float width) noexcept;  // a floppy blue sleeping cap with a white brim and a pom-pom drooping to the right
 void bow(const Canvas& cv, float x, float y, float s) noexcept;                 // a pink hair bow centred at (x, y), ~12 px wide
+// The visits of the new mascots (screen/core/visit_view):
+void dog_bone(const Canvas& cv, float x, float y, float s = 1.0f) noexcept;     // a cream dog bone centred at (x, y), ~26 px wide at s = 1
+// A cartoon hand reaching down from above (the owner petting): (x, y) is the middle of the fingertips, the sleeve
+// runs up and off the top; `angle` (rad) tilts it around the fingertips. ~22 px wide, ~40 px tall at s = 1.
+void hand(const Canvas& cv, float x, float y, float s, float angle) noexcept;
+// Balls to play with, centred at (x, y), radius ~8 px at s = 1, rolled by `angle` (rad).
+enum BallKind : int { kBallTennis, kBallFootball, kBallYarn, kBallSnow, kBallBeach };
+void ball(const Canvas& cv, float x, float y, float s, int kind, float angle) noexcept;
 
 // ---- shop items: things to wear (props_wear.cpp) -----------------------------------------------------------
 // Bought hats, sitting on the squirrel's head: (cx, brim_y) is the middle of the brim, `width` the brim width.

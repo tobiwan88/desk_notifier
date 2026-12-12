@@ -11,9 +11,12 @@
 namespace ble {
 
 // {"ssid":"..","pass":"..","tz":"CET-1CEST,M3.5.0,M10.5.0/3","hostname":"desk","reboot":true}; every key is optional.
+enum class Action : std::uint8_t { None, Next, Ack };
+
 struct Config {
     std::optional<std::string> ssid, pass, tz, hostname;
     bool reboot = false;
+    Action action = Action::None;
 };
 
 enum class ParseError : std::uint8_t { None, Json, Empty, Ssid, Pass, Tz, Hostname };
