@@ -14,10 +14,7 @@ import java.util.function.Consumer;
 // Bit positions match the persisted Bond inventory and action order in the firmware.
 final class VisitDialog extends Dialog {
     private static final String[] ACTION = {"feed","coffee","party","pet","play","water","goodnight","gift"};
-    private static final String[] LABEL = {"🌰 Füttern","☕ Kaffeepause","🎉 Feiern","🤗 Streicheln","🎾 Spielen","🪴 Gießen","🌙 Gute Nacht","🎁 Schenken"};
-    private static final String[] REPLY = {"Das schmeckt!","Zeit für eine Pause!","Lass uns tanzen!","Das tut gut!","Fang den Ball!","Danke fürs Gießen!","Schlaf gut!","Danke für das Geschenk!"};
     private static final String[] FOOD = {"acorn","hazelnut","berry"};
-    private static final String[] TREATS = {"🌰 Eichel","🥜 Haselnuss","🍓 Beere"};
     private static final String[] GIFT = {"flower","pebble","feather","shell","pinecone","heart"};
     private static final String[] GIFTS = {"🌸 Blume","🪨 Kiesel","🪶 Feder","🐚 Muschel","🌲 Zapfen","❤️ Herz"};
     private static final String[] LEVEL = {"Schüchtern","Vertraut","Freunde","Beste Freunde","Familie"};
@@ -36,7 +33,11 @@ final class VisitDialog extends Dialog {
     private final ProgressBar progress;
     private final ArrayList<Button> buttons = new ArrayList<>();
     private final String species;
+    // Per animal (Mascot): action labels, reply texts and treat names; the wire ids in FOOD never change.
+    private final String[] label, replyText;
+    private String[] treat;
     private final Button[] actions = new Button[8];
+    private final boolean fixedTreats;
     private String name = "", pending;
     private AlertDialog popup;
     private final Handler timer = new Handler(Looper.getMainLooper());
@@ -46,6 +47,12 @@ final class VisitDialog extends Dialog {
         super(activity, android.R.style.Theme_Material_Light_NoActionBar);
         ui = activity;
         send = sender;
+        Mascot animal = Mascot.of(host);
+        Mascot look = animal != null ? animal : Mascot.SQUIRREL;
+        label = look.actions();
+        replyText = look.replies();
+        treat = look.treats();
+        fixedTreats = animal != null;
         LinearLayout root = new LinearLayout(ui);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(MainActivity.CANVAS);
@@ -84,7 +91,7 @@ final class VisitDialog extends Dialog {
         for (int i = 0; i < ACTION.length; i++) {
             final int index = i;
             if (i % 2 == 0) pair = row(body);
-            actions[i] = actionButton(pair, LABEL[i], () -> choose(index));
+            actions[i] = actionButton(pair, label[i], () -> choose(index));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
             params.setMargins(i % 2 == 0 ? 0 : ui.dp(4), ui.dp(8), i % 2 == 0 ? ui.dp(4) : 0, 0);
             actions[i].setLayoutParams(params);
@@ -128,7 +135,7 @@ final class VisitDialog extends Dialog {
 
     private void choose(int i) {
         if (i != 0 && i != 7) { request(ACTION[i]); return; }
-        popup = new AlertDialog.Builder(ui).setTitle(LABEL[i]).setItems(i == 0 ? TREATS : GIFTS,
+        popup = new AlertDialog.Builder(ui).setTitle(label[i]).setItems(i == 0 ? treat : GIFTS,
             (d, j) -> request(ACTION[i] + ":" + (i == 0 ? FOOD : GIFT)[j])).setNegativeButton("Zurück", null).show();
     }
 
@@ -159,6 +166,13 @@ final class VisitDialog extends Dialog {
     }
 
     private String reaction(JSONObject s) {
+        String msg = answer(s);
+        // The visit counted, but the animal only shows up once the alarm is acknowledged.
+        if (s.optInt("later") == 1 || s.optBoolean("later")) msg += "\nErst lüften, dann bin ich da.";
+        return msg;
+    }
+
+    private String answer(JSONObject s) {
         String result = s.optString("result");
         switch (result) {
             case "bought": return "Gekauft! Schau beim Auspacken zu.";
@@ -173,13 +187,18 @@ final class VisitDialog extends Dialog {
         if (s.optInt("full") == 1) return "Ich bin schon satt. Danke!";
         String msg = "Schau beim Besuch auf das Display!";
         for (int i = 0; i < ACTION.length; i++)
-            if (pending.split(":")[0].equals(ACTION[i])) msg = REPLY[i];
+            if (pending.split(":")[0].equals(ACTION[i])) msg = replyText[i];
+        if (pending.startsWith("goodnight") && hourNow() >= 5 && hourNow() < 18) msg = "Zeit für ein Nickerchen!";
         if (s.optInt("new") == 1) msg = "Neu im Geschenkregal!";
         if (s.optInt("up") == 1) msg = "Ein Herz mehr! " + msg;
         else if (s.optInt("back") == 1) msg = "Willkommen zurück! " + msg;
         if (s.optInt("gain") > 0) msg += "  +" + s.optInt("gain") + " Punkte";
         if (s.optInt("earned") > 0) msg += "  +" + s.optInt("earned") + " 🪙";
         return msg;
+    }
+
+    private static int hourNow() {
+        return java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
     }
 
     void receive(JSONObject s) {
@@ -189,6 +208,9 @@ final class VisitDialog extends Dialog {
             int level = s.getInt("level"), coins = s.getInt("coins");
             if (level < 0 || level >= LEVEL.length) throw new JSONException("bad level");
             name = s.getString("name");
+            JSONArray names = s.optJSONArray("treats");
+            if (!fixedTreats && names != null && names.length() == 3)  // unknown animal: take the firmware's labels
+                treat = new String[]{names.optString(0), names.optString(1), names.optString(2)};
             avatar.setText(name.isEmpty() ? species : name + "\n" + species);
             String hearts = "";
             for (int i = 0; i < 5; i++) hearts += i <= level ? "❤️" : "🤍";
@@ -197,7 +219,7 @@ final class VisitDialog extends Dialog {
             progress.setProgress(level == 4 ? 20 : Math.max(0, s.getInt("score") - level * 20));
             reply.setText(reaction(s));
             for (int i = 0; i < actions.length; i++)
-                actions[i].setText(LABEL[i] + ((s.getInt("done") & (1 << i)) != 0 ? " ✓" : ""));
+                actions[i].setText(label[i] + ((s.getInt("done") & (1 << i)) != 0 ? " ✓" : ""));
             ArrayList<String> collected = new ArrayList<>();
             for (int i = 0; i < GIFTS.length; i++) if ((s.getInt("gifts") & (1 << i)) != 0) collected.add(GIFTS[i]);
             shelf.setText(collected.isEmpty() ? "Hier ist Platz für deine Geschenke." : String.join("   ", collected));
