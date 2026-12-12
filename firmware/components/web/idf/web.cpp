@@ -315,6 +315,13 @@ esp_err_t post_ota(httpd_req_t* r) {
     out += R"("species":")";
     out += screen::pet_species();
     out += R"(",)";
+    out += R"("treats":[)";  // what Feed brings on this desk, in wire id order (acorn, hazelnut, berry)
+    for (int i = 0; i < screen::kTreatCount; ++i) {
+        out += i ? ",\"" : "\"";
+        out += screen::pet_treat(i);
+        out += '"';
+    }
+    out += "],";
     const int lvl = screen::level(b);
     char buf[400];
     std::string done = "[", gifts = "[";
@@ -447,12 +454,12 @@ extern const char pet_html_end[] asm("_binary_pet_html_end");
     if (!res) { send_json(r, "503 Service Unavailable", R"({"ok":false,"message":"the squirrel is still waking up, try again in a minute"})"); return ESP_OK; }
     const auto& x = res->reaction;
     const auto s = screen::pet_status();
-    char head[256];
+    char head[288];
     std::snprintf(head, sizeof head,
-                  R"({"ok":true,"action":"%s","item":"%s","gain":%d,"coins_earned":%d,"first_today":%s,"too_full":%s,"welcome_back":%s,"level_up":%s,"new_gift":%s,)",
+                  R"({"ok":true,"action":"%s","item":"%s","gain":%d,"coins_earned":%d,"first_today":%s,"too_full":%s,"welcome_back":%s,"level_up":%s,"new_gift":%s,"later":%s,)",
                   screen::action_name(x.action), x.action == screen::Action::Gift ? screen::gift_name(x.item) : x.action == screen::Action::Feed ? screen::treat_name(x.item) : "",
                   x.gain, x.coins, x.first_today ? "true" : "false", x.too_full ? "true" : "false", x.welcome_back ? "true" : "false",
-                  x.level_up ? "true" : "false", x.new_gift ? "true" : "false");
+                  x.level_up ? "true" : "false", x.new_gift ? "true" : "false", res->later ? "true" : "false");
     std::string out = head;
     pet_json(out, res->bond, s.name, true);
     out += "}";

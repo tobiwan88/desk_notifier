@@ -31,6 +31,7 @@
 #include "screen/core/memory.hpp"
 #include "screen/core/pair_view.hpp"
 #include "screen/core/visit.hpp"
+#include "screen/core/visit_view.hpp"
 #include "sensor/idf/bme688.hpp"
 #include "settings/idf/settings.hpp"
 #include "weather/idf/client.hpp"
@@ -117,7 +118,24 @@ std::mutex g_pet_mx;
 Bond g_bond;
 char g_name[12] = "";
 Reaction g_react{};
-std::uint32_t g_react_at = 0, g_react_id = 0;
+ReactClock g_clock;  // when the reaction started; held while the air alarm is on (the new mascots)
+std::uint32_t g_react_id = 0;
+std::atomic<bool> g_alert{false};  // the air alarm is on screen (set by the render task)
+
+// A reaction that plays now. With the air alarm on (the new mascots; the squirrel shows both) it waits for the ack.
+// Call with g_pet_mx held. Returns true when it is held back.
+bool begin_reaction(const Reaction& r, std::uint32_t now) {
+    g_react = r;
+    g_clock.start(now, reaction_ms(r.action));
+    ++g_react_id;
+    const bool later = !kSquirrel && g_alert.load();
+    if (later) g_clock.hold(now);
+    return later;
+}
+// Is a reaction on screen (or waiting for the ack)? Call with g_pet_mx held.
+bool reaction_running(std::uint32_t now) {
+    return g_clock.active() && (g_clock.held() || g_clock.progress(now).has_value());
+}
 
 struct Today { int day, y, m, d, hour; };
 std::optional<Today> today_full() {
@@ -177,8 +195,17 @@ void run_bench(const Canvas& cv) {
         }
         us[p] = static_cast<std::uint32_t>((esp_timer_get_time() - t0) / kRuns);
     }
-    ESP_LOGW(kTag, "bench render per frame: clock %lu us, air %lu us, day %lu us", static_cast<unsigned long>(us[0]),
-             static_cast<unsigned long>(us[1]), static_cast<unsigned long>(us[2]));
+    // a visit: this desk's mascot being fed, in the middle of Enjoy (the squirrel shows it on the air page)
+    in.react = {true, Reaction{.action = Action::Feed, .item = 1, .gain = 2, .level = 2, .coins = 1}, 0.5f};
+    const Page visit_page = kSquirrel ? Page::Air : Page::Clock;
+    const std::int64_t tv0 = esp_timer_get_time();
+    for (int i = 0; i < kRuns; ++i) {
+        in.t_ms = 5000u + static_cast<std::uint32_t>(i) * 100u;
+        render_page(cv, visit_page, in);
+    }
+    const auto visit_us = static_cast<std::uint32_t>((esp_timer_get_time() - tv0) / kRuns);
+    ESP_LOGW(kTag, "bench render per frame: clock %lu us, air %lu us, day %lu us, visit %lu us", static_cast<unsigned long>(us[0]),
+             static_cast<unsigned long>(us[1]), static_cast<unsigned long>(us[2]), static_cast<unsigned long>(visit_us));
 }
 
 void task(void*) {
@@ -246,7 +273,12 @@ void task(void*) {
             next_frame = 0;  // redraw right away
             ESP_LOGI(kTag, "ack: alert snoozed for 15 min");
         } else if (pressed) {
-            rot.next(now);  // without an alert the button flips to the next page
+            bool waved = false;
+            if constexpr (!kSquirrel) {  // during a visit the button waves back: the animal jumps to its thanks
+                const std::lock_guard<std::mutex> lock(g_pet_mx);
+                if (g_clock.active() && !g_clock.held() && g_clock.progress(now)) { g_clock.skip_to_thanks(now); waved = true; }
+            }
+            if (!waved) rot.next(now);  // without an alert the button flips to the next page
         }
         if (const int req = g_show.exchange(-1); req >= 0) {
             if (req >= kPageCount) rot.next(now);
@@ -271,6 +303,7 @@ void task(void*) {
             trend.add(now, snap.quality.score, snap.ok && snap.quality.level != sensor::Level::WarmingUp);
             in.air_drop = trend.sudden_drop();
             in.alert = alert;
+            g_alert.store(alert);
             const auto wx = weather::latest();
             in.weather_ok = wx.ok;
             in.weather = wx.forecast;
@@ -294,9 +327,12 @@ void task(void*) {
                 const std::lock_guard<std::mutex> lock(g_pet_mx);
                 in.bond = kBond ? g_bond : Bond{};  // without hearts the mascot has no friendship perks
                 std::memcpy(in.pet_name, g_name, sizeof in.pet_name);
-                const std::uint32_t age = now - g_react_at;
-                if (g_react_id != 0 && age < reaction_ms(g_react.action)) {
-                    in.react = {true, g_react, static_cast<float>(age) / static_cast<float>(reaction_ms(g_react.action))};
+                if (g_clock.active()) {
+                    if constexpr (!kSquirrel) {  // the alarm comes first: the reaction waits, then carries on (15 min at most)
+                        if (alert) g_clock.hold(now); else g_clock.resume(now);
+                    }
+                    if (const auto k = g_clock.progress(now)) in.react = {true, g_react, *k};
+                    else if (!g_clock.held()) g_clock.stop();
                 }
                 if (g_react_id != seen_react) {
                     seen_react = g_react_id;
@@ -410,14 +446,21 @@ std::optional<PetResult> pet(Action a, int item) noexcept {
     PetResult res;
     {
         const std::lock_guard<std::mutex> lock(g_pet_mx);
+        const std::uint32_t at = now_ms();
         res.reaction = interact(g_bond, *day, a, item, special);
         res.bond = g_bond;
-        g_react = res.reaction;
-        g_react_at = now_ms();
-        ++g_react_id;
+        if (reaction_running(at) && same_visit(g_react, res.reaction)) {
+            // the same thing again: it goes on a few seconds longer, and adds up what it brought
+            g_react = merge_reaction(g_react, res.reaction);
+            g_clock.extend(at);
+            res.later = !kSquirrel && (g_clock.held() || g_alert.load());
+            if (res.later) g_clock.hold(at);
+        } else {
+            res.later = begin_reaction(res.reaction, at);
+        }
     }
     save_bond(res.bond);
-    ESP_LOGI(kTag, "pet: %s, +%d, level %d", action_name(a), res.reaction.gain, res.reaction.level);
+    ESP_LOGI(kTag, "pet: %s, +%d, level %d%s", action_name(a), res.reaction.gain, res.reaction.level, res.later ? " (after the alarm)" : "");
     return res;
 }
 
@@ -464,13 +507,12 @@ std::optional<BuyResult> shop_buy(int item) noexcept {
         r = buy(g_bond, item, now->day, now->y, now->m, now->d);
         copy = g_bond;
         if (r.error == BuyError::None) {  // unwrap it on screen
-            g_react = Reaction{};
-            g_react.unbox = true;
-            g_react.item = item;
-            g_react.action = Action::Gift;
-            g_react.level = level(g_bond);
-            g_react_at = now_ms();
-            ++g_react_id;
+            Reaction unbox{};
+            unbox.unbox = true;
+            unbox.item = item;
+            unbox.action = Action::Gift;
+            unbox.level = level(g_bond);
+            begin_reaction(unbox, now_ms());
         }
     }
     if (r.error == BuyError::None) {
@@ -498,26 +540,28 @@ void set_pet_name(std::string_view name) noexcept {
 Page page() noexcept { return static_cast<Page>(g_page.load()); }
 
 const char* pet_species() noexcept { return mascot_name(kMascot); }
+const char* pet_treat(int i) noexcept { return treat_label(kMascot, i); }
 
 std::string visit(std::string_view command) {
     const auto v = parse_visit(command);
     if (!v) return {};
     const char* result = "ok";
     Reaction reaction{};
+    bool later = false;
     switch (v->kind) {
         case Visit::Kind::Read: break;
         case Visit::Kind::Name: set_pet_name(v->name); break;
         case Visit::Kind::Act: {
             auto r = pet(v->action, v->item);
             if (!r) result = "clock";
-            else reaction = r->reaction;
+            else { reaction = r->reaction; later = r->later; }
             break;
         }
         case Visit::Kind::Buy: {
             const auto purchase = shop_buy(v->item);
             if (!purchase) { result = "clock"; break; }
             switch (purchase->error) {
-                case BuyError::None: result = "bought"; break;
+                case BuyError::None: result = "bought"; later = !kSquirrel && g_alert.load(); break;
                 case BuyError::Closed: result = "closed"; break;
                 case BuyError::NotToday: result = "not_today"; break;
                 case BuyError::Owned: result = "owned"; break;
@@ -528,7 +572,7 @@ std::string visit(std::string_view command) {
     }
     const auto p = pet_status();
     const auto shop = shop_status();
-    return visit_json(p.bond, p.name, p.time_valid, shop.look, shop.offer, shop.offer_count, result, reaction);
+    return visit_json(p.bond, p.name, p.time_valid, shop.look, shop.offer, shop.offer_count, result, reaction, later);
 }
 
 Stats stats() noexcept {
