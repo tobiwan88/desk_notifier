@@ -200,7 +200,7 @@ void render_mascot_visit(const Canvas& cv, const Inputs& in) noexcept {
     const bool boxed = r.unbox && k < 0.4f;  // the new hat is still in its box
     if ((in.addons & kAddonShop) && !l.wear.hat && !boxed && (r.unbox || !own_hat)) {
         const Look look = look_now(in);
-        if (look.hat >= 0) props::shop_hat(cv, shop_item(look.hat).art, body.X(a.hat.x), body.Y(a.hat.y), a.hat_w * body.s, t);
+        if (look.hat >= 0) props::shop_hat(cv, shop_item(look.hat).art, body.X(a.hat.x + l.sway), body.Y(a.hat.y + l.head_dy), a.hat_w * body.s, t);
     }
 
     if (r.unbox) {  // a new thing from the shop: the box shakes, the lid pops, sparkles
@@ -220,7 +220,7 @@ void render_mascot_visit(const Canvas& cv, const Inputs& in) noexcept {
     }
 
     // Notice: it looks up, a "!" (unless the caption has news); Thanks: hearts
-    const float head_x = body.X(a.hat.x), head_y = body.Y(a.hat.y);
+    const float head_x = body.X(a.hat.x + l.sway), head_y = body.Y(a.hat.y + l.head_dy);
     if (b.phase == Phase::Notice && !r.welcome_back && !r.level_up && !r.unbox) {
         const int x = static_cast<int>(body.X(166)), y = static_cast<int>(head_y) - 18;
         draw_text(cv, x + 2, y + 2, 4, hex(0x1a1a2e), "!");
