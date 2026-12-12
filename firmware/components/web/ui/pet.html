@@ -80,11 +80,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;margin-top:22px}
   <button class="act" data-a="goodnight"><b>🌙</b><span>Good night</span><em></em></button>
   <button class="act" data-a="gift" data-pick="gifts"><b>🎁</b><span>Give a gift</span><em></em></button>
 </div>
-<div class="pick" id="treats">
-  <button data-item="acorn"><b>🌰</b>Acorn</button>
-  <button data-item="hazelnut"><b>🥜</b>Hazelnut</button>
-  <button data-item="berry"><b>🍓</b>Berry</button>
-</div>
+<div class="pick" id="treats"></div>
 <div class="pick" id="gifts">
   <button data-item="flower"><b>🌸</b>Flower</button>
   <button data-item="pebble"><b>🪨</b>Pebble</button>
@@ -106,7 +102,40 @@ footer{text-align:center;color:var(--soft);font-size:13px;margin-top:22px}
 <footer>A visit a day makes me happiest. I never forget a friend. 💛</footer>
 </main>
 <script>
-const ICON={flower:"🌸",pebble:"🪨",feather:"🪶",shell:"🐚",pinecone:"🌲",heart:"❤️",acorn:"🌰",hazelnut:"🥜",berry:"🍓"};
+const ICON={flower:"🌸",pebble:"🪨",feather:"🪶",shell:"🐚",pinecone:"🌲",heart:"❤️"};
+// Wire ids stay acorn/hazelnut/berry for every animal (index 0..2); only the display differs.
+const TREAT_ID=["acorn","hazelnut","berry"];
+// Per animal: face, 8 actions [emoji,label] (feed,coffee,party,pet,play,water,goodnight,gift), 3 treats, reply texts.
+// Missing replies fall back to the squirrel's. {i} = the treat or gift emoji.
+const SP={
+squirrel:{f:"🐿️",
+ a:[["🌰","Feed"],["☕","Coffee break"],["🎉","Party"],["🤗","Pet"],["🎾","Play catch"],["🪴","Water the plant"],["🌙","Good night"],["🎁","Give a gift"]],
+ t:[["🌰","Acorn"],["🥜","Hazelnut"],["🍓","Berry"]],
+ w:{feed:"Nom nom! {i} Delicious, thank you!",full:"So full… but thank you! {i} I'll keep it for later.",coffee:"Cheers! ☕ A break together is the best break.",party:"Party time! 🎉 Watch me dance!",pet:"Aww… 🤗 That's the spot.",play:"Catch! 🎾 Again, again!",water:"Fresh water! 🪴 The plant says thanks too.",goodnight:"Night night. 🌙 Sweet dreams!",nap:"Nap time. 😴 See you later!",gift:"For me? {i} I'll put it on my shelf!",gift2:"Another one! {i} Thank you!"}},
+bunny:{f:"🐰",
+ a:[["🥕","Feed"],["🥤","Carrot juice"],["🎉","Party"],["🤗","Pet"],["🎾","Play ball"],["🌱","Water the carrots"],["🌙","Good night"],["🎁","Give a gift"]],
+ t:[["🥕","Carrot"],["🍀","Clover"],["🍓","Strawberry"]],
+ w:{feed:"Munch munch! {i} So crunchy, thank you!",full:"So full… but thank you! {i} I'll nibble it later.",coffee:"Carrot juice! 🥤 With a straw, of course.",party:"Binky party! 🎉 Watch me hop!",pet:"Snuggle time… 🤗 Right between the ears.",play:"Catch! 🎾 Watch my binky!",water:"Grow, carrots! 🌱 Thank you for watering.",goodnight:"Night night. 🌙 Ears down, sweet dreams!",nap:"Nap time. 😴 Ears down for a bit!"}},
+stag:{f:"🦌",
+ a:[["🍎","Feed"],["☕","Coffee break"],["🎉","Party"],["🤗","Pet"],["⚽","Football"],["🪴","Water the pot"],["🌙","Good night"],["🎁","Give a gift"]],
+ t:[["🍎","Apple"],["🌰","Chestnut"],["🍇","Blackberry"]],
+ w:{feed:"Crunch! {i} Delicious, thank you!",full:"So full… but thank you! {i} I'll save it for later.",coffee:"Cheers! ☕ A sip on the stump.",party:"Party time! 🎉 Mind the antlers!",pet:"Hehe… 🤗 That tickles my forehead.",play:"Header! ⚽ Pass it again!",water:"Water time! 🪴 Straight from my antler.",goodnight:"Night night. 🌙 Lying down, sweet dreams!",nap:"Nap time. 😴 Just lying down for a bit!"}},
+cat:{f:"🐱",
+ a:[["🐟","Feed"],["🍵","Tea time"],["🎉","Party"],["🤗","Pet"],["🧶","Play with yarn"],["🎋","Water the bamboo"],["🌙","Good night"],["🎁","Give a gift"]],
+ t:[["🐟","Fish"],["🥛","Milk"],["🦐","Shrimp"]],
+ w:{feed:"Mmm! {i} Purrfect, thank you!",full:"So full… but thank you! {i} I'll save it for later.",coffee:"Tea time! 🍵 Pinky up.",party:"Party time! 🎉 My paw waves twice as fast!",pet:"Purrr… 🤗 That's the spot.",play:"Got it! 🧶 Again, again!",water:"Bamboo time! 🎋 It says thanks.",goodnight:"Night night. 🌙 Curling up, sweet dreams!",nap:"Nap time. 😴 A cat nap, naturally!"}},
+penguin:{f:"🐧",
+ a:[["🐟","Feed"],["☕","Coffee break"],["🎉","Party"],["🤗","Pet"],["❄️","Snowball"],["🌷","Water the flowers"],["🌙","Good night"],["🎁","Give a gift"]],
+ t:[["🐟","Herring"],["🦐","Shrimp"],["🍪","Biscuit"]],
+ w:{feed:"Gulp! {i} Delicious, thank you!",full:"So full… but thank you! {i} I'll keep it for later.",coffee:"Cheers! ☕ Warm flippers at last.",party:"Waddle party! 🎉 Flap flap!",pet:"Happy feet! 🤗 Pat pat pat.",play:"Snowball! ❄️ Back at you!",water:"Flower power! 🌷 Thank you for watering.",goodnight:"Night night. 🌙 Sweet dreams!",nap:"Nap time. 😴 Waddling off for a bit!"}}
+};
+const ACTS=["feed","coffee","party","pet","play","water","goodnight","gift"];
+const sp=()=>SP[(state&&state.species)||"squirrel"]||SP.squirrel;
+// Treat names: the firmware's "treats" (strings or {name}) if present, else the local table.
+function treats(){
+  const t=sp().t,f=state&&Array.isArray(state.treats)?state.treats:[];
+  return t.map((x,i)=>{const n=f[i];const nm=typeof n=="string"?n:n&&n.name;return[x[0],nm?title(nm):x[1]]});
+}
 const LEVEL_TEXT=["We are just getting to know each other.","I like you!","You are my friend.","Best friends forever!","You are family. 💛"];
 const $=id=>document.getElementById(id);
 let state=null;
@@ -116,7 +145,10 @@ function say(t){$("say").textContent=t;const f=$("face");f.classList.remove("bou
 function show(s){
   state=s;
   const species=s.species||"squirrel";
-  $("face").textContent=({squirrel:"🐿️",bunny:"🐰",cat:"🐱",stag:"🦌",penguin:"🐧"})[species]||"🐾";
+  $("face").textContent=(SP[species]||{f:"🐾"}).f;
+  const P=sp();
+  document.querySelectorAll(".act").forEach(b=>{const a=P.a[ACTS.indexOf(b.dataset.a)];b.querySelector("b").textContent=a[0];b.querySelector("span").textContent=a[1]});
+  drawTreats();
   const nm=s.name?s.name.charAt(0)+s.name.slice(1).toLowerCase():"";
   $("name").innerHTML=(nm||"Your "+species)+"<small>"+(nm?"tap to rename":"tap to give me a name")+"</small>";
   document.title=nm||"Visit the "+species;
@@ -129,18 +161,17 @@ function show(s){
   $("shelf").innerHTML=s.gifts.length?s.gifts.map(g=>"<span title='"+g+"'>"+ICON[g]+"</span>").join(""):"<span class='none'>Nothing yet. Gifts end up here, and on the wall at the desk.</span>";
 }
 
+function drawTreats(){$("treats").innerHTML=treats().map((x,i)=>"<button data-item='"+TREAT_ID[i]+"'><b>"+x[0]+"</b>"+x[1]+"</button>").join("")}
 function message(r){
-  const it=r.item?ICON[r.item]:"";
+  const W=Object.assign({},SP.squirrel.w,sp().w);
+  const ti=TREAT_ID.indexOf(r.item);
+  const it=r.item?(ti>=0?sp().t[ti][0]:ICON[r.item]||""):"";
+  const h=new Date().getHours();
   const words={
-    feed:r.too_full?"So full… but thank you! "+it+" I'll keep it for later.":"Nom nom! "+it+" Delicious, thank you!",
-    coffee:"Cheers! ☕ A break together is the best break.",
-    party:"Party time! 🎉 Watch me dance!",
-    pet:"Purrr… 🤗 That's the spot.",
-    play:"Catch! 🎾 Again, again!",
-    water:"Fresh water! 🪴 The plant says thanks too.",
-    goodnight:"Night night. 🌙 Sweet dreams!",
-    gift:r.new_gift?"For me? "+it+" I'll put it on my shelf!":"Another one! "+it+" Thank you!"
+    feed:r.too_full?W.full:W.feed,coffee:W.coffee,party:W.party,pet:W.pet,play:W.play,water:W.water,
+    goodnight:h>=5&&h<18?W.nap:W.goodnight,gift:r.new_gift?W.gift:W.gift2
   };
+  for(const k in words)words[k]=words[k].replace("{i}",it);
   let t=words[r.action]||"Thank you!";
   const WE=["getting to know each other","friendly","friends","best friends","family"];
   if(r.level_up)t="Yay! We're "+WE[r.level]+" now! ❤️ "+t;
@@ -158,7 +189,7 @@ async function act(action,item){
     const r=await fetch("/api/pet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item?{action,item}:{action})});
     const j=await r.json();
     if(!j.ok){say(j.message||"Just a moment, I'm waking up!");return}
-    show(j);say(message(j)+(j.coins_earned?" (+"+j.coins_earned+" 🪙)":""));loadShop();
+    show(j);say(message(j)+(j.coins_earned?" (+"+j.coins_earned+" 🪙)":"")+(j.later?" Air the room first, then I'll be there.":""));loadShop();
   }catch(e){say("I can't hear you right now. Are you on the same Wi-Fi?")}
 }
 
@@ -167,7 +198,7 @@ document.querySelectorAll(".act").forEach(b=>b.addEventListener("click",()=>{
   if(pick){const p=$(pick);const open=!p.classList.contains("open");document.querySelectorAll(".pick").forEach(x=>x.classList.remove("open"));p.classList.toggle("open",open);return}
   act(b.dataset.a);
 }));
-document.querySelectorAll("#treats button").forEach(b=>b.addEventListener("click",()=>act("feed",b.dataset.item)));
+$("treats").addEventListener("click",e=>{const b=e.target.closest("button");if(b)act("feed",b.dataset.item)});
 document.querySelectorAll("#gifts button").forEach(b=>b.addEventListener("click",()=>act("gift",b.dataset.item)));
 $("name").addEventListener("click",async()=>{
   const n=prompt("What's my name?",state&&state.name?state.name.charAt(0)+state.name.slice(1).toLowerCase():"");
@@ -213,7 +244,7 @@ async function buy(id){
     else say(j.message||"Thank you!");
   }catch(e){say("I can't hear you right now. Are you on the same Wi-Fi?")}
 }
-load();loadShop();setInterval(()=>{load();loadShop()},30000);
+drawTreats();load();loadShop();setInterval(()=>{load();loadShop()},30000);
 </script>
 </body>
 </html>

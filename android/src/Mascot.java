@@ -126,10 +126,49 @@ enum Mascot {
         }
     }
 
-    static void show(TextView view, String host, int size) {
+    // The animal of a host name like "bunny-1a2b3c", or null for an unknown prefix.
+    static Mascot of(String host) {
         String prefix = host.split("-", 2)[0].toUpperCase(Locale.ROOT);
-        for (Mascot animal : values()) {
-            if (!animal.name().equals(prefix)) continue;
+        for (Mascot animal : values()) if (animal.name().equals(prefix)) return animal;
+        return null;
+    }
+
+    // Action buttons in firmware order: feed, coffee, party, pet, play, water, goodnight, gift.
+    String[] actions() {
+        switch (this) {
+            case BUNNY: return new String[]{"🥕 Füttern","🥤 Möhrensaft","🎉 Feiern","🤗 Streicheln","🎾 Ball spielen","🌱 Möhren gießen","🌙 Gute Nacht","🎁 Schenken"};
+            case STAG: return new String[]{"🍎 Füttern","☕ Kaffeepause","🎉 Feiern","🤗 Streicheln","⚽ Fußball","🪴 Topf gießen","🌙 Gute Nacht","🎁 Schenken"};
+            case CAT: return new String[]{"🐟 Füttern","🍵 Teezeit","🎉 Feiern","🤗 Streicheln","🧶 Wollknäuel","🎋 Bambus gießen","🌙 Gute Nacht","🎁 Schenken"};
+            case PENGUIN: return new String[]{"🐟 Füttern","☕ Kaffeepause","🎉 Feiern","🤗 Streicheln","❄️ Schneeball","🌷 Blumen gießen","🌙 Gute Nacht","🎁 Schenken"};
+            default: return new String[]{"🌰 Füttern","☕ Kaffeepause","🎉 Feiern","🤗 Streicheln","🎾 Spielen","🪴 Gießen","🌙 Gute Nacht","🎁 Schenken"};
+        }
+    }
+
+    // Display names of the three treats; the wire ids stay acorn, hazelnut, berry for every animal.
+    String[] treats() {
+        switch (this) {
+            case BUNNY: return new String[]{"🥕 Möhre","🍀 Klee","🍓 Erdbeere"};
+            case STAG: return new String[]{"🍎 Apfel","🌰 Kastanie","🍇 Brombeere"};
+            case CAT: return new String[]{"🐟 Fisch","🥛 Milch","🦐 Garnele"};
+            case PENGUIN: return new String[]{"🐟 Hering","🦐 Garnele","🍪 Keks"};
+            default: return new String[]{"🌰 Eichel","🥜 Haselnuss","🍓 Beere"};
+        }
+    }
+
+    // Replies in action order; index 6 (good night) is replaced by nap() during the day.
+    String[] replies() {
+        switch (this) {
+            case BUNNY: return new String[]{"Mampf mampf, so knackig!","Möhrensaft mit Strohhalm!","Zeit für einen Freudensprung!","Genau zwischen den Ohren!","Fang den Ball!","Wachst schön, Möhren!","Schlaf gut, Ohren runter!","Danke für das Geschenk!"};
+            case STAG: return new String[]{"Knack! Das schmeckt!","Ein Schluck auf dem Baumstumpf!","Pass auf das Geweih auf!","Hihi, das kitzelt an der Stirn!","Kopfball! Nochmal!","Frisches Wasser vom Geweih!","Schlaf gut, ich lege mich hin!","Danke für das Geschenk!"};
+            case CAT: return new String[]{"Mmm, genau mein Geschmack!","Teezeit, kleiner Finger hoch!","Meine Pfote winkt doppelt so schnell!","Schnurr … genau da!","Erwischt! Nochmal!","Der Bambus sagt danke!","Schlaf gut, ich rolle mich ein!","Danke für das Geschenk!"};
+            case PENGUIN: return new String[]{"Schluck! Das schmeckt!","Endlich warme Flossen!","Watschel-Party, flatter flatter!","Glückliche Füße!","Schneeball! Zurück zu dir!","Blumenpower, danke fürs Gießen!","Schlaf gut!","Danke für das Geschenk!"};
+            default: return new String[]{"Das schmeckt!","Zeit für eine Pause!","Lass uns tanzen!","Das tut gut!","Fang den Ball!","Danke fürs Gießen!","Schlaf gut!","Danke für das Geschenk!"};
+        }
+    }
+
+    static void show(TextView view, String host, int size) {
+        Mascot animal = of(host);
+        if (animal != null) {
             BitmapDrawable icon = new BitmapDrawable(view.getResources(), animal.image);
             icon.setFilterBitmap(false);
             int pixels = 24 * Math.max(1, Math.round(size / 24f));
